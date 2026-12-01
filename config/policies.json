@@ -58,15 +58,12 @@
     },
     {
       "name": "portal-user-auth",
-      "policyType": "open-id-jwt-auth-inbound",
+      "policyType": "custom-code-inbound",
       "handler": {
-        "export": "OpenIdJwtInboundPolicy",
-        "module": "$import(@zuplo/runtime)",
+        "export": "default",
+        "module": "$import(./modules/portal-auth)",
         "options": {
-          "allowUnauthenticatedRequests": false,
-          "issuer": "https://auth.zuplo.site/",
-          "audience": "https://api.example.com/",
-          "jwkUrl": "https://auth.zuplo.site/.well-known/jwks.json"
+          "issuer": "https://auth.zuplo.site/"
         }
       }
     }
