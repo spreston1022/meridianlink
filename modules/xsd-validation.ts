@@ -9,14 +9,8 @@
  *   - schema version mismatch              -> allowed, X-ML-Version-Mismatch header
  */
 import { HttpProblems, ZuploContext, ZuploRequest } from "@zuplo/runtime";
-import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { OPERATIONS, SCHEMA_VERSION } from "./generated/catalog";
-
-const parser = new XMLParser({
-  ignoreAttributes: false,
-  attributeNamePrefix: "@_",
-  removeNSPrefix: true,
-});
+import { parseXml, XmlError, XmlNode } from "./xml";
 
 function hasPath(doc: any, path: string): boolean {
   const segs = path.split("/");
@@ -40,15 +34,17 @@ export default async function xsdValidation(
   if (!rule) return request;
 
   const body = await request.clone().text();
-  const wellFormed = XMLValidator.validate(body);
-  if (wellFormed !== true) {
+  let doc: XmlNode;
+  try {
+    doc = parseXml(body);
+  } catch (err) {
+    const e = err as XmlError;
     return HttpProblems.badRequest(request, context, {
       title: "Malformed XML",
-      detail: `${wellFormed.err.msg} (line ${wellFormed.err.line})`,
+      detail: `${e.message} (line ${e.line ?? "?"})`,
     });
   }
 
-  const doc = parser.parse(body);
   if (!doc[rule.root]) {
     return HttpProblems.badRequest(request, context, {
       title: "Unexpected root element",
@@ -73,7 +69,7 @@ export default async function xsdValidation(
     context.log.warn({ event: "ml.schema.deprecated_field", partnerId: request.user?.sub, fields: deprecated });
   }
   const sent =
-    request.headers.get("x-ml-schema-version") ?? doc[rule.root]?.["@_SchemaVersion"];
+    request.headers.get("x-ml-schema-version") ?? (doc[rule.root] as XmlNode | undefined)?.["@_SchemaVersion"] as string | undefined;
   if (sent && sent !== SCHEMA_VERSION) {
     warnings["X-ML-Version-Mismatch"] = `sent=${sent}; current=${SCHEMA_VERSION}`;
     context.log.warn({ event: "ml.schema.version_mismatch", partnerId: request.user?.sub, sent });

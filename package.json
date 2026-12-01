@@ -12,11 +12,11 @@
   },
   "dependencies": {
     "@zuplo/otel": "^7",
-    "fast-xml-parser": "4.5.0",
     "zuplo": "^7"
   },
   "devDependencies": {
     "@types/node": "^22",
+    "fast-xml-parser": "4.5.0",
     "typescript": "^5"
   },
   "workspaces": [
