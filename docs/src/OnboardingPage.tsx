@@ -98,6 +98,8 @@ function MembershipCard({ m }: { m: Membership }) {
   );
 }
 
+const DRAFT_KEY = "ml-onboarding-draft";
+
 export function OnboardingPage() {
   const auth = useAuth();
   const api = usePortalApi();
@@ -120,6 +122,30 @@ export function OnboardingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Keep the draft in this browser so leaving for training doesn't wipe it.
+  const [draftLoaded, setDraftLoaded] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null");
+      if (saved) {
+        setNda(!!saved.nda);
+        setSigner(saved.signer ?? "");
+        setForm((f) => ({ ...f, ...saved.form }));
+      }
+    } catch {
+      /* ignore unreadable draft */
+    }
+    setDraftLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (!draftLoaded) return;
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ nda, signer, form }));
+    } catch {
+      /* storage unavailable */
+    }
+  }, [draftLoaded, nda, signer, form]);
+
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
 
   if (!auth.isAuthenticated) {
@@ -137,8 +163,8 @@ export function OnboardingPage() {
   }
 
   const memberships = me?.memberships ?? [];
-  const businessCaseDone = form.businessCase.trim().length >= 20 && form.partnerName.trim().length > 1;
-  const ready = nda && signer.trim().length > 1 && businessCaseDone && training;
+  const businessCaseDone = form.businessCase.trim().length > 0 && form.partnerName.trim().length > 0;
+  const ready = nda && signer.trim().length > 0 && businessCaseDone && training;
 
   const submit = async () => {
     setSubmitting(true);
@@ -154,6 +180,14 @@ export function OnboardingPage() {
         }),
       });
       await refreshPartner(api);
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {
+        /* ignore */
+      }
+      setNda(false);
+      setSigner("");
+      set({ partnerName: "", lenderName: "", businessCase: "", whitelistUrls: "", uiAccess: false });
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -188,7 +222,7 @@ export function OnboardingPage() {
           Signed in as <b>{me?.identity.email ?? auth.profile?.email}</b>
         </Step>
 
-        <Step n={2} title="Mutual NDA" done={nda && signer.trim().length > 1}>
+        <Step n={2} title="Mutual NDA" done={nda && signer.trim().length > 0}>
           <div className="space-y-2 rounded-md border p-3">
             <p className="text-muted-foreground">
               Partner agrees to keep MeridianLink API documentation, sandbox data and roadmap information confidential… <i>(full NDA text)</i>
@@ -217,7 +251,7 @@ export function OnboardingPage() {
                 ))}
               </select>
             </Field>
-            <Field label="Business case" hint="Who it's for, pilot clients, expected volume (min. 20 characters)">
+            <Field label="Business case" hint="Who it's for, pilot clients, expected volume">
               <textarea className={inputCls} rows={3} value={form.businessCase} onChange={(e) => set({ businessCase: e.target.value })} />
             </Field>
             <Field label="Whitelisting URLs" hint="Callback / origin URLs (comma or newline separated)">
