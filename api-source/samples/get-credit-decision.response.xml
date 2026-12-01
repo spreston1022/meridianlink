@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CreditDecisionResponse xmlns="urn:meridianlink:consumer:v1">
+  <ApplicationId>{applicationId}</ApplicationId>
+  <Decision>APPROVED</Decision>
+  <CreditTier>A+</CreditTier>
+  <ApprovedRate>5.49</ApprovedRate>
+</CreditDecisionResponse>

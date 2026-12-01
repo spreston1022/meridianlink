@@ -1,0 +1,31 @@
+---
+title: Request viewer, logs & alerts
+sidebar_label: Request viewer & logs
+---
+
+## Try-it request/response viewer
+
+Every operation in your API reference has a **Test request** button. It's pre-filled from the XSD
+sample payload and signed with **your own lender-scoped API key**, so you see the real request and
+response (headers and XML body) without writing code.
+
+## Validation feedback on every call
+
+The gateway validates each request against the current XSD and adds headers you can see in the
+viewer or your own logs:
+
+| Header | When |
+| --- | --- |
+| `X-ML-Deprecation-Warning` | You sent a deprecated element (e.g. `DealerCode`) |
+| `X-ML-Version-Mismatch` | `X-ML-Schema-Version` / `SchemaVersion` differs from the current schema |
+| `X-ML-Lender`, `X-ML-Environment` | Which lender and environment served the call |
+
+Requests missing required elements are rejected with a `400` listing the exact missing paths.
+
+## Logs and alerts (MeridianLink)
+
+Every call is logged with partner, category, tier and lender. Out-of-scope calls are **blocked,
+logged and alerted** (`ml.entitlement.blocked`), and recorded on the partner's audit trail in the
+approvals console. Logs can be shipped to Datadog, Splunk, New Relic and other platforms.
+
+See also: [XSD change report](/validation/schema-changes).

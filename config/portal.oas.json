@@ -1,0 +1,212 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Partner Portal backend",
+    "version": "1.0.0",
+    "description": "Onboarding + approval workflow used by the developer portal. Not partner-facing API reference."
+  },
+  "paths": {
+    "/portal/me": {
+      "get": {
+        "operationId": "getMe",
+        "summary": "Current portal user, memberships and entitlements",
+        "tags": [
+          "Partner Portal"
+        ],
+        "x-zuplo-route": {
+          "label": "Current portal user, memberships and entitlements",
+          "corsPolicy": "anything-goes",
+          "handler": {
+            "export": "getMe",
+            "module": "$import(./modules/portal-api)",
+            "options": {}
+          },
+          "policies": {
+            "inbound": [
+              "portal-user-auth"
+            ]
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "Current portal user, memberships and entitlements."
+      }
+    },
+    "/portal/access-requests": {
+      "post": {
+        "operationId": "createAccessRequest",
+        "summary": "Partner submits a sandbox lender / API / UI access request",
+        "tags": [
+          "Partner Portal"
+        ],
+        "x-zuplo-route": {
+          "label": "Partner submits a sandbox lender / API / UI access request",
+          "corsPolicy": "anything-goes",
+          "handler": {
+            "export": "createAccessRequest",
+            "module": "$import(./modules/portal-api)",
+            "options": {}
+          },
+          "policies": {
+            "inbound": [
+              "portal-user-auth"
+            ]
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "Partner submits a sandbox lender / API / UI access request."
+      },
+      "get": {
+        "operationId": "listAccessRequests",
+        "summary": "MeridianLink: list all access requests",
+        "tags": [
+          "Partner Portal"
+        ],
+        "x-zuplo-route": {
+          "label": "MeridianLink: list all access requests",
+          "corsPolicy": "anything-goes",
+          "handler": {
+            "export": "listAccessRequests",
+            "module": "$import(./modules/portal-api)",
+            "options": {}
+          },
+          "policies": {
+            "inbound": [
+              "portal-user-auth"
+            ]
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "MeridianLink: list all access requests."
+      }
+    },
+    "/portal/access-requests/{id}/approve": {
+      "post": {
+        "operationId": "approveAccessRequest",
+        "summary": "MeridianLink: approve, provision lender, issue key",
+        "tags": [
+          "Partner Portal"
+        ],
+        "x-zuplo-route": {
+          "label": "MeridianLink: approve, provision lender, issue key",
+          "corsPolicy": "anything-goes",
+          "handler": {
+            "export": "approveAccessRequest",
+            "module": "$import(./modules/portal-api)",
+            "options": {}
+          },
+          "policies": {
+            "inbound": [
+              "portal-user-auth"
+            ]
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "MeridianLink: approve, provision lender, issue key."
+      }
+    },
+    "/portal/access-requests/{id}/reject": {
+      "post": {
+        "operationId": "rejectAccessRequest",
+        "summary": "MeridianLink: reject request",
+        "tags": [
+          "Partner Portal"
+        ],
+        "x-zuplo-route": {
+          "label": "MeridianLink: reject request",
+          "corsPolicy": "anything-goes",
+          "handler": {
+            "export": "rejectAccessRequest",
+            "module": "$import(./modules/portal-api)",
+            "options": {}
+          },
+          "policies": {
+            "inbound": [
+              "portal-user-auth"
+            ]
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "MeridianLink: reject request."
+      }
+    },
+    "/portal/access-requests/{id}": {
+      "patch": {
+        "operationId": "updateTier",
+        "summary": "MeridianLink: change tier / competitor flag / revoke",
+        "tags": [
+          "Partner Portal"
+        ],
+        "x-zuplo-route": {
+          "label": "MeridianLink: change tier / competitor flag / revoke",
+          "corsPolicy": "anything-goes",
+          "handler": {
+            "export": "updateTier",
+            "module": "$import(./modules/portal-api)",
+            "options": {}
+          },
+          "policies": {
+            "inbound": [
+              "portal-user-auth"
+            ]
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "MeridianLink: change tier / competitor flag / revoke."
+      }
+    }
+  }
+}

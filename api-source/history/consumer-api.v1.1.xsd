@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Previous release snapshot (1.1). Used only to produce the XSD change report. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:ml="urn:meridianlink:consumer:v1"
+           targetNamespace="urn:meridianlink:consumer:v1"
+           elementFormDefault="qualified"
+           version="1.1">
+
+  <xs:simpleType name="LoanType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="VL"/>
+      <xs:enumeration value="HE"/>
+      <xs:enumeration value="ML"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ApplicationStatus">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="RECEIVED"/>
+      <xs:enumeration value="APPROVED"/>
+      <xs:enumeration value="DECLINED"/>
+      <xs:enumeration value="FUNDED"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Money">
+    <xs:restriction base="xs:decimal"/>
+  </xs:simpleType>
+
+  <xs:complexType name="Address">
+    <xs:sequence>
+      <xs:element name="Street" type="xs:string"/>
+      <xs:element name="City" type="xs:string"/>
+      <xs:element name="State" type="xs:string"/>
+      <xs:element name="Zip" type="xs:string"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="Applicant">
+    <xs:sequence>
+      <xs:element name="FirstName" type="xs:string"/>
+      <xs:element name="LastName" type="xs:string"/>
+      <xs:element name="DateOfBirth" type="xs:date"/>
+      <xs:element name="Email" type="xs:string"/>
+      <xs:element name="Phone" type="xs:string" minOccurs="0"/>
+      <xs:element name="Address" type="ml:Address"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="Vehicle">
+    <xs:sequence>
+      <xs:element name="VIN" type="xs:string"/>
+      <xs:element name="Year" type="xs:int"/>
+      <xs:element name="Make" type="xs:string"/>
+      <xs:element name="Model" type="xs:string"/>
+      <xs:element name="Condition" type="xs:string"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:element name="VehicleLoanApplicationRequest">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Applicant" type="ml:Applicant"/>
+        <xs:element name="Vehicle" type="ml:Vehicle"/>
+        <xs:element name="RequestedAmount" type="ml:Money"/>
+        <xs:element name="TermMonths" type="xs:int"/>
+        <xs:element name="DealerCode" type="xs:string" minOccurs="0"/>
+      </xs:sequence>
+      <xs:attribute name="SchemaVersion" type="xs:string" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="ApplicationSubmitResponse">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="ApplicationId" type="xs:string"/>
+        <xs:element name="Status" type="ml:ApplicationStatus"/>
+        <xs:element name="ReceivedAt" type="xs:dateTime"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="ApplicationStatusResponse">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="ApplicationId" type="xs:string"/>
+        <xs:element name="LoanType" type="ml:LoanType"/>
+        <xs:element name="Status" type="ml:ApplicationStatus"/>
+        <xs:element name="UpdatedAt" type="xs:dateTime"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="CreditDecisionResponse">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="ApplicationId" type="xs:string"/>
+        <xs:element name="Decision" type="ml:ApplicationStatus"/>
+        <xs:element name="CreditTier" type="xs:string"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

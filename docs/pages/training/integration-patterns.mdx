@@ -1,0 +1,25 @@
+---
+title: "Module 3: Integration patterns"
+sidebar_label: 3. Integration patterns
+---
+
+## Submit → poll status
+
+```text
+Partner system                 MeridianLink API gateway                    Lender (sandbox)
+      │  POST /lenders/{lenderId}/applications/vehicle (XML)  │                       │
+      │──────────────────────────────▶│ API key → entitlements → rate limit → XSD   │
+      │                               │──────────────────────────────────────────────▶│
+      │◀──────────────── 201 ApplicationSubmitResponse ───────────────────────────────│
+      │  GET /applications/{id}/status (poll until decisioned)                         │
+```
+
+## Error handling
+
+| Status | Meaning | What to do |
+| --- | --- | --- |
+| 400 | XML failed XSD validation | Read `missing` in the problem response |
+| 403 | Outside your entitlements (endpoint, lender or loan type) | Request additional access in the portal |
+| 429 | Tier rate limit exceeded | Back off; ask MeridianLink for a tier change |
+
+<TrainingComplete />

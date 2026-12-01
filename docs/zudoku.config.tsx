@@ -1,105 +1,187 @@
-// import { zuploMonetizationPlugin } from "@zuplo/zudoku-plugin-monetization";
-// import { graphqlPlugin } from "@zudoku/plugin-graphql";
 import type { ZudokuConfig } from "zudoku";
+import { ApprovalsPage } from "./src/ApprovalsPage";
+import { HomePage } from "./src/HomePage";
+import { OnboardingPage } from "./src/OnboardingPage";
+import { PartnerContextLoader } from "./src/partner-context";
+import { PreviewAs } from "./src/PreviewAs";
+import { Restricted } from "./src/Restricted";
+import { TrainingComplete } from "./src/TrainingComplete";
 
 /**
- * Developer Portal Configuration
- * For more information, see:
- * https://zuplo.com/docs/dev-portal/zudoku/configuration/overview
+ * MeridianLink Consumer Partner Portal (POC)
+ *
+ * RBAC model:
+ *   - Identity: Auth0 (demo tenant). Swap for MeridianLink's IdP.
+ *   - Entitlements: partner registry on the gateway (/portal/me): integration
+ *     category, loan types, competitor flag, tier, lender.
+ *   - Docs, API reference, KB articles and nav items are shown/hidden per
+ *     entitlement below; the gateway independently enforces the same rules on
+ *     every API call (deny by default).
  */
+
+// NOTE: Zudoku serializes `display` and `protectedRoutes` callbacks into the
+// client bundle, so each one must be self-contained (no closures/imports).
+// They read the partner's entitlements from `globalThis.__mlCan`, which is
+// set by ./src/partner-context.tsx.
+
 const config: ZudokuConfig = {
   site: {
-    title: "My Developer Portal",
-    logo: {
-      src: {
-        light: "https://cdn.zuplo.com/assets/my-dev-portal-light.svg",
-        dark: "https://cdn.zuplo.com/assets/my-dev-portal-dark.svg",
-      },
-    },
+    title: "MeridianLink Partner Portal",
   },
   metadata: {
-    title: "Developer Portal",
-    description: "Developer Portal",
+    title: "MeridianLink Partner Portal",
+    description: "Consumer Partner Portal and Sandbox (proof of concept)",
   },
+  theme: {
+    light: { primary: "#0a6fb5", primaryForeground: "#ffffff" },
+    dark: { primary: "#27b8e6", primaryForeground: "#04223a" },
+  },
+  search: { type: "pagefind" },
+
   navigation: [
     {
       type: "category",
-      label: "Documentation",
+      label: "Get Started",
       items: [
+        { type: "custom-page", path: "/", label: "Partner journey", icon: "map", element: <HomePage /> },
+        { type: "custom-page", path: "/onboarding", label: "Onboarding & access", icon: "clipboard-check", element: <OnboardingPage /> },
         {
           type: "category",
-          label: "Getting Started",
-          icon: "sparkles",
-          items: [
-            {
-              type: "doc",
-              file: "introduction",
-            },
-            {
-              type: "doc",
-              file: "markdown",
-            },
-          ],
-        },
-        {
-          type: "category",
-          label: "Useful Links",
-          collapsible: false,
-          icon: "link",
-          items: [
-            {
-              type: "link",
-              label: "Zuplo Docs",
-              to: "https://zuplo.com/docs/dev-portal/introduction",
-            },
-            {
-              type: "link",
-              label: "Developer Portal Docs",
-              to: "https://zuplo.com/docs/dev-portal/introduction",
-            },
-          ],
+          label: "Technical training",
+          icon: "graduation-cap",
+          display: "auth",
+          items: ["training/marketplace-apis", "training/implementation-process", "training/integration-patterns"],
         },
       ],
     },
     {
-      type: "link",
-      to: "/api",
+      type: "category",
       label: "API Reference",
+      display: "auth",
+      items: [
+        {
+          type: "link",
+          label: "Auto Lead Gen",
+          icon: "car",
+          to: "/api-auto-lead-gen",
+          display: () => !!(globalThis as any).__mlCan?.seeCategory("auto-lead-gen"),
+        },
+        {
+          type: "link",
+          label: "Real Estate Settlement",
+          icon: "house",
+          to: "/api-real-estate-settlement",
+          display: () => !!(globalThis as any).__mlCan?.seeCategory("real-estate-settlement"),
+        },
+        {
+          type: "link",
+          label: "Auto Insurance & Protection",
+          icon: "shield-check",
+          to: "/api-auto-insurance-protection",
+          display: () => !!(globalThis as any).__mlCan?.seeCategory("auto-insurance-protection"),
+        },
+        {
+          type: "link",
+          label: "Full catalog (staff)",
+          icon: "lock",
+          to: "/api-all",
+          display: () => !!(globalThis as any).__mlCan?.admin(),
+        },
+        { type: "doc", file: "api/postman", icon: "download" },
+      ],
     },
-  ],
-  redirects: [{ from: "/", to: "/api" }],
-  apis: [
     {
-      type: "file",
-      input: "../config/routes.oas.json",
-      path: "api",
+      type: "category",
+      label: "Knowledge Base",
+      display: "auth",
+      items: [
+        "kb/platform-overview",
+        { type: "doc", file: "kb/vehicle-collateral-mapping", display: () => !!(globalThis as any).__mlCan?.seeLoanType("VL") },
+        { type: "doc", file: "kb/settlement-fee-codes", display: () => !!(globalThis as any).__mlCan?.seeCategory("real-estate-settlement") },
+        { type: "doc", file: "kb/2027-roadmap", display: () => !!(globalThis as any).__mlCan?.seeCompetitorRestricted() },
+      ],
+    },
+    {
+      type: "category",
+      label: "Validation",
+      display: "auth",
+      items: ["validation/request-viewer", "validation/schema-changes"],
+    },
+    {
+      type: "custom-page",
+      path: "/admin/approvals",
+      label: "Approvals",
+      element: <ApprovalsPage />,
+      display: () => !!(globalThis as any).__mlCan?.admin(),
     },
   ],
+
+  protectedRoutes: {
+    "/onboarding": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
+    "/training/*": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
+    "/validation/*": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
+    "/api/*": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
+    "/kb/platform-overview": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
+    "/kb/vehicle-collateral-mapping": ({ auth, reasonCode }: any) =>
+      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeLoanType("VL") ? true : reasonCode.FORBIDDEN,
+    "/kb/settlement-fee-codes": ({ auth, reasonCode }: any) =>
+      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeCategory("real-estate-settlement") ? true : reasonCode.FORBIDDEN,
+    "/kb/2027-roadmap": ({ auth, reasonCode }: any) =>
+      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeCompetitorRestricted() ? true : reasonCode.FORBIDDEN,
+    "/api-auto-lead-gen": ({ auth, reasonCode }: any) =>
+      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeCategory("auto-lead-gen") ? true : reasonCode.FORBIDDEN,
+    "/api-auto-lead-gen/*": ({ auth, reasonCode }: any) =>
+      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeCategory("auto-lead-gen") ? true : reasonCode.FORBIDDEN,
+    "/api-real-estate-settlement": ({ auth, reasonCode }: any) =>
+      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeCategory("real-estate-settlement") ? true : reasonCode.FORBIDDEN,
+    "/api-real-estate-settlement/*": ({ auth, reasonCode }: any) =>
+      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeCategory("real-estate-settlement") ? true : reasonCode.FORBIDDEN,
+    "/api-auto-insurance-protection": ({ auth, reasonCode }: any) =>
+      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeCategory("auto-insurance-protection") ? true : reasonCode.FORBIDDEN,
+    "/api-auto-insurance-protection/*": ({ auth, reasonCode }: any) =>
+      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeCategory("auto-insurance-protection") ? true : reasonCode.FORBIDDEN,
+    "/api-all": ({ auth, reasonCode }: any) =>
+      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.admin() ? true : reasonCode.FORBIDDEN,
+    "/api-all/*": ({ auth, reasonCode }: any) =>
+      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.admin() ? true : reasonCode.FORBIDDEN,
+    "/admin/*": ({ auth, reasonCode }: any) =>
+      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.admin() ? true : reasonCode.FORBIDDEN,
+  },
+
+  // XSD-generated, category-filtered OpenAPI (see scripts/generate-api.mjs).
+  apis: [
+    { type: "file", input: "./apis/auto-lead-gen.oas.json", path: "/api-auto-lead-gen" },
+    { type: "file", input: "./apis/real-estate-settlement.oas.json", path: "/api-real-estate-settlement" },
+    { type: "file", input: "./apis/auto-insurance-protection.oas.json", path: "/api-auto-insurance-protection" },
+    { type: "file", input: "./apis/all.oas.json", path: "/api-all" },
+  ],
+
+  slots: {
+    "head-navigation-end": () => (
+      <>
+        <PartnerContextLoader />
+        <PreviewAs />
+      </>
+    ),
+  },
+
+  mdx: {
+    components: { Restricted, TrainingComplete },
+  },
+
   authentication: {
-    // IMPORTANT: This is a demo Auth0 configuration.
-    // In a real application, you should replace these values with your own
-    // identity provider's configuration.
-    // This configuration WILL NOT WORK with custom domains.
-    // For more information, see:
-    // https://zuplo.com/docs/dev-portal/zudoku/configuration/authentication
+    // Demo Auth0 tenant provided by Zuplo. Replace with MeridianLink's IdP.
     type: "auth0",
     domain: "auth.zuplo.site",
     clientId: "f8I87rdsCRo4nU2FHf0fHVwA9P7xi7Ml",
     audience: "https://api.example.com/",
   },
+
+  // Keys are issued by MeridianLink on approval (never self-created), and
+  // partners can view/roll them here. Each key is scoped to one lender.
   apiKeys: {
     enabled: true,
   },
-  plugins: [
-    // Uncomment to document a GraphQL API:
-    // graphqlPlugin({
-    //   path: "/graphql",
-    //   schema: "./schema.graphql",
-    //   endpoint: "/graphql", // (optional, default: "/graphql")
-    // }),
-    // Uncomment to enable monetization:
-    // zuploMonetizationPlugin(),
-  ],
 };
 
 export default config;
