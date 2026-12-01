@@ -1,0 +1,40 @@
+---
+title: "Module 1: Marketplace APIs"
+sidebar_label: 1. Marketplace APIs
+---
+
+MeridianLink Consumer APIs let partners submit and service consumer loan applications on behalf of
+lenders (credit unions and banks) that use MeridianLink.
+
+## Key concepts
+
+| Concept | What it means for your integration |
+| --- | --- |
+| **Organization** | A MeridianLink client, e.g. _ABC Credit Union_. |
+| **Lender** | A lending entity within an organization (branch, merged institution, campus brand). Each has its own products and rates. |
+| **Lender-scoped credentials** | API keys are issued **per lender**, with the client's consent. A key for one lender can't call another lender. |
+| **Integration category** | What you're building (Auto Lead Gen, Real Estate Settlement, Auto Insurance & Protection). Determines which endpoints you can call and which docs you see. |
+| **Loan type** | VL (vehicle), HE (home equity), ML (mortgage), DA (deposit). Data outside your approved loan types is withheld even on endpoints you're entitled to. |
+
+## Message format
+
+All Consumer APIs exchange **XML** validated against the Consumer service XSD. Every request root
+carries a `SchemaVersion` attribute; send `X-ML-Schema-Version` too so mismatches are flagged early.
+
+<Restricted loanTypes={["VL"]}>
+
+### Vehicle loans
+
+Vehicle applications must include a decoded 17-character VIN. Lenders reject used-vehicle
+applications without `Mileage`, even though the XSD marks it optional.
+
+</Restricted>
+
+<Restricted loanTypes={["HE", "ML"]}>
+
+### Real-estate secured loans
+
+Home equity and mortgage applications move to settlement only after the lender sets the
+application to `APPROVED`. Settlement fee codes are listed in the knowledge base.
+
+</Restricted>

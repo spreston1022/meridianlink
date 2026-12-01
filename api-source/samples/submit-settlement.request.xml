@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SettlementRequest xmlns="urn:meridianlink:consumer:v1" SchemaVersion="1.2">
+  <ClosingDate>2026-12-18</ClosingDate>
+  <TitleCompany>
+    <Name>Silver State Title</Name>
+    <FileNumber>SST-88231</FileNumber>
+  </TitleCompany>
+  <Fee>
+    <Code>TITLE_INS</Code>
+    <Amount>1125.00</Amount>
+  </Fee>
+  <Fee>
+    <Code>RECORDING</Code>
+    <Amount>85.00</Amount>
+  </Fee>
+  <DocumentUrl>https://docs.silverstatetitle.example/SST-88231/closing-disclosure.pdf</DocumentUrl>
+</SettlementRequest>

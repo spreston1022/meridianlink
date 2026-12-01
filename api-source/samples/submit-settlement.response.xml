@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SettlementResponse xmlns="urn:meridianlink:consumer:v1">
+  <ApplicationId>{applicationId}</ApplicationId>
+  <SettlementId>STL-55120</SettlementId>
+  <Status>ACCEPTED</Status>
+</SettlementResponse>

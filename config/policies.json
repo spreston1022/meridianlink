@@ -1,3 +1,74 @@
 {
-  "policies": []
+  "policies": [
+    {
+      "name": "partner-api-key-auth",
+      "policyType": "api-key-inbound",
+      "handler": {
+        "export": "ApiKeyInboundPolicy",
+        "module": "$import(@zuplo/runtime)",
+        "options": {
+          "allowUnauthenticatedRequests": false,
+          "cacheTtlSeconds": 60
+        }
+      }
+    },
+    {
+      "name": "partner-entitlements",
+      "policyType": "custom-code-inbound",
+      "handler": {
+        "export": "default",
+        "module": "$import(./modules/entitlements)",
+        "options": {}
+      }
+    },
+    {
+      "name": "tier-rate-limit",
+      "policyType": "rate-limit-inbound",
+      "handler": {
+        "export": "RateLimitInboundPolicy",
+        "module": "$import(@zuplo/runtime)",
+        "options": {
+          "rateLimitBy": "function",
+          "requestsAllowed": 30,
+          "timeWindowMinutes": 1,
+          "identifier": {
+            "export": "tierRateLimit",
+            "module": "$import(./modules/rate-limit)"
+          }
+        }
+      }
+    },
+    {
+      "name": "xsd-request-validation",
+      "policyType": "custom-code-inbound",
+      "handler": {
+        "export": "default",
+        "module": "$import(./modules/xsd-validation)",
+        "options": {}
+      }
+    },
+    {
+      "name": "loan-type-guard",
+      "policyType": "custom-code-outbound",
+      "handler": {
+        "export": "default",
+        "module": "$import(./modules/loan-type-guard)",
+        "options": {}
+      }
+    },
+    {
+      "name": "portal-user-auth",
+      "policyType": "open-id-jwt-auth-inbound",
+      "handler": {
+        "export": "OpenIdJwtInboundPolicy",
+        "module": "$import(@zuplo/runtime)",
+        "options": {
+          "allowUnauthenticatedRequests": false,
+          "issuer": "https://auth.zuplo.site/",
+          "audience": "https://api.example.com/",
+          "jwkUrl": "https://auth.zuplo.site/.well-known/jwks.json"
+        }
+      }
+    }
+  ]
 }

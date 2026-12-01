@@ -7,7 +7,8 @@
     "dev": "zuplo dev",
     "test": "zuplo test",
     "typecheck": "tsc --noEmit",
-    "docs": "zuplo docs"
+    "docs": "zuplo docs",
+    "generate": "node scripts/generate-api.mjs"
   },
   "dependencies": {
     "@zuplo/otel": "^7",
@@ -15,6 +16,7 @@
   },
   "devDependencies": {
     "@types/node": "^22",
+    "fast-xml-parser": "4.5.0",
     "typescript": "^5"
   },
   "workspaces": [

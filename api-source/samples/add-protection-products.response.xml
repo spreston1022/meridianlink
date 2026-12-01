@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ProtectionProductsResponse xmlns="urn:meridianlink:consumer:v1">
+  <ApplicationId>{applicationId}</ApplicationId>
+  <AcceptedCount>2</AcceptedCount>
+  <TotalPremium>2145.00</TotalPremium>
+</ProtectionProductsResponse>

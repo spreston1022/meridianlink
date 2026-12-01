@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ApplicationStatusResponse xmlns="urn:meridianlink:consumer:v1">
+  <ApplicationId>{applicationId}</ApplicationId>
+  <LoanType>VL</LoanType>
+  <Status>IN_REVIEW</Status>
+  <UpdatedAt>2026-12-01T17:22:40Z</UpdatedAt>
+  <Condition>Proof of income required</Condition>
+  <Condition>Verify insurance binder</Condition>
+</ApplicationStatusResponse>

@@ -1,0 +1,279 @@
+{
+  "info": {
+    "name": "MeridianLink Consumer API: Auto Insurance and Protection",
+    "description": "GAP, service contracts and credit insurance on vehicle loans.\n\nGenerated from consumer-api.xsd v1.2. Set {{apiKey}} and {{lenderId}} from the Partner Portal.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{apiKey}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:9000"
+    },
+    {
+      "key": "apiKey",
+      "value": ""
+    },
+    {
+      "key": "lenderId",
+      "value": "LND-ACME-SANDBOX"
+    },
+    {
+      "key": "applicationId",
+      "value": "APP-VL-20261201-0042"
+    }
+  ],
+  "item": [
+    {
+      "name": "Get application status",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/xml"
+          },
+          {
+            "key": "X-ML-Schema-Version",
+            "value": "1.2"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/consumer/v1/lenders/{{lenderId}}/applications/{{applicationId}}/status",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "consumer",
+            "v1",
+            "lenders",
+            "{{lenderId}}",
+            "applications",
+            "{{applicationId}}",
+            "status"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "Sample response",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/xml"
+              },
+              {
+                "key": "X-ML-Schema-Version",
+                "value": "1.2"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consumer/v1/lenders/{{lenderId}}/applications/{{applicationId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consumer",
+                "v1",
+                "lenders",
+                "{{lenderId}}",
+                "applications",
+                "{{applicationId}}",
+                "status"
+              ]
+            }
+          },
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/xml"
+            }
+          ],
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ApplicationStatusResponse xmlns=\"urn:meridianlink:consumer:v1\">\n  <ApplicationId>{applicationId}</ApplicationId>\n  <LoanType>VL</LoanType>\n  <Status>IN_REVIEW</Status>\n  <UpdatedAt>2026-12-01T17:22:40Z</UpdatedAt>\n  <Condition>Proof of income required</Condition>\n  <Condition>Verify insurance binder</Condition>\n</ApplicationStatusResponse>"
+        }
+      ]
+    },
+    {
+      "name": "Get collateral details",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/xml"
+          },
+          {
+            "key": "X-ML-Schema-Version",
+            "value": "1.2"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/consumer/v1/lenders/{{lenderId}}/applications/{{applicationId}}/collateral",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "consumer",
+            "v1",
+            "lenders",
+            "{{lenderId}}",
+            "applications",
+            "{{applicationId}}",
+            "collateral"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "Sample response",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/xml"
+              },
+              {
+                "key": "X-ML-Schema-Version",
+                "value": "1.2"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consumer/v1/lenders/{{lenderId}}/applications/{{applicationId}}/collateral",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consumer",
+                "v1",
+                "lenders",
+                "{{lenderId}}",
+                "applications",
+                "{{applicationId}}",
+                "collateral"
+              ]
+            }
+          },
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/xml"
+            }
+          ],
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<CollateralResponse xmlns=\"urn:meridianlink:consumer:v1\">\n  <ApplicationId>{applicationId}</ApplicationId>\n  <LoanType>VL</LoanType>\n  <Vehicle>\n    <VIN>1HGCV1F34PA012345</VIN>\n    <Year>2023</Year>\n    <Make>Honda</Make>\n    <Model>Accord</Model>\n    <Mileage>12400</Mileage>\n    <Condition>USED</Condition>\n  </Vehicle>\n</CollateralResponse>"
+        }
+      ]
+    },
+    {
+      "name": "Add protection products",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/xml"
+          },
+          {
+            "key": "X-ML-Schema-Version",
+            "value": "1.2"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/xml"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/consumer/v1/lenders/{{lenderId}}/applications/{{applicationId}}/protection-products",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "consumer",
+            "v1",
+            "lenders",
+            "{{lenderId}}",
+            "applications",
+            "{{applicationId}}",
+            "protection-products"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ProtectionProductsRequest xmlns=\"urn:meridianlink:consumer:v1\" SchemaVersion=\"1.2\">\n  <Product>\n    <ProductType>GAP</ProductType>\n    <ProviderCode>SAFEGUARD-01</ProviderCode>\n    <Premium>695.00</Premium>\n    <TermMonths>60</TermMonths>\n  </Product>\n  <Product>\n    <ProductType>VSC</ProductType>\n    <ProviderCode>SAFEGUARD-01</ProviderCode>\n    <Premium>1450.00</Premium>\n    <TermMonths>48</TermMonths>\n  </Product>\n</ProtectionProductsRequest>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "Sample response",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/xml"
+              },
+              {
+                "key": "X-ML-Schema-Version",
+                "value": "1.2"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/xml"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consumer/v1/lenders/{{lenderId}}/applications/{{applicationId}}/protection-products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consumer",
+                "v1",
+                "lenders",
+                "{{lenderId}}",
+                "applications",
+                "{{applicationId}}",
+                "protection-products"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ProtectionProductsRequest xmlns=\"urn:meridianlink:consumer:v1\" SchemaVersion=\"1.2\">\n  <Product>\n    <ProductType>GAP</ProductType>\n    <ProviderCode>SAFEGUARD-01</ProviderCode>\n    <Premium>695.00</Premium>\n    <TermMonths>60</TermMonths>\n  </Product>\n  <Product>\n    <ProductType>VSC</ProductType>\n    <ProviderCode>SAFEGUARD-01</ProviderCode>\n    <Premium>1450.00</Premium>\n    <TermMonths>48</TermMonths>\n  </Product>\n</ProtectionProductsRequest>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/xml"
+            }
+          ],
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ProtectionProductsResponse xmlns=\"urn:meridianlink:consumer:v1\">\n  <ApplicationId>{applicationId}</ApplicationId>\n  <AcceptedCount>2</AcceptedCount>\n  <TotalPremium>2145.00</TotalPremium>\n</ProtectionProductsResponse>"
+        }
+      ]
+    }
+  ]
+}

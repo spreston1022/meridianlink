@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ProtectionProductsRequest xmlns="urn:meridianlink:consumer:v1" SchemaVersion="1.2">
+  <Product>
+    <ProductType>GAP</ProductType>
+    <ProviderCode>SAFEGUARD-01</ProviderCode>
+    <Premium>695.00</Premium>
+    <TermMonths>60</TermMonths>
+  </Product>
+  <Product>
+    <ProductType>VSC</ProductType>
+    <ProviderCode>SAFEGUARD-01</ProviderCode>
+    <Premium>1450.00</Premium>
+    <TermMonths>48</TermMonths>
+  </Product>
+</ProtectionProductsRequest>

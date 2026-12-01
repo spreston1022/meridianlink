@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VehicleLoanApplicationRequest xmlns="urn:meridianlink:consumer:v1" SchemaVersion="1.2">
+  <Applicant>
+    <FirstName>Jordan</FirstName>
+    <LastName>Rivera</LastName>
+    <DateOfBirth>1988-04-12</DateOfBirth>
+    <Email>jordan.rivera@example.com</Email>
+    <Phone>702-555-0142</Phone>
+    <MonthlyIncome>6250.00</MonthlyIncome>
+    <Address>
+      <Street>4505 S Maryland Pkwy</Street>
+      <City>Las Vegas</City>
+      <State>NV</State>
+      <Zip>89154</Zip>
+    </Address>
+  </Applicant>
+  <Vehicle>
+    <VIN>1HGCV1F34PA012345</VIN>
+    <Year>2023</Year>
+    <Make>Honda</Make>
+    <Model>Accord</Model>
+    <Mileage>12400</Mileage>
+    <Condition>USED</Condition>
+  </Vehicle>
+  <RequestedAmount>24500.00</RequestedAmount>
+  <TermMonths>60</TermMonths>
+  <DownPayment>3000.00</DownPayment>
+  <LeadSource>ACME-AUTO-LEADS</LeadSource>
+</VehicleLoanApplicationRequest>

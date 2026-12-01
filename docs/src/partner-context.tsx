@@ -1,0 +1,251 @@
+/**
+ * Partner context for the portal (RBAC, R7).
+ *
+ * Who a user is comes from the IdP (Auth0 here). What they're entitled to
+ * comes from MeridianLink's partner registry on the gateway (`GET /portal/me`):
+ * category, loan types, tier, competitor status, lender, and whether they're
+ * MeridianLink staff.
+ *
+ * In production the same claims can be stamped into the ID token by an IdP
+ * rule/action (e.g. an Auth0 Action that calls /portal/me), and every check
+ * below would read `auth.profile` directly. The checks don't change.
+ *
+ * MeridianLink staff can "preview as" a partner persona to see exactly what
+ * that partner sees, which is useful for support and for this demo.
+ */
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useAuth, useZudoku } from "zudoku/hooks";
+import { useLocation, useNavigate } from "zudoku/router";
+
+export const GATEWAY_URL: string =
+  (import.meta.env.ZUPLO_PUBLIC_GATEWAY_URL as string | undefined) ??
+  (import.meta.env.ZUPLO_SERVER_URL as string | undefined) ??
+  "http://localhost:9000";
+
+export interface Membership {
+  id: string;
+  partnerName: string;
+  category: string;
+  categoryName: string;
+  loanTypes: string[];
+  status: "pending" | "approved" | "rejected" | "revoked";
+  tier: "sandbox" | "pilot" | "production" | null;
+  competitor: boolean;
+  lenderId: string | null;
+  lenderName: string | null;
+  environment: string;
+  requestedBy: string;
+  requestedAt: string;
+  apis: string[];
+  entitledOperations: string[];
+  whitelistUrls: string[];
+  uiAccess: "none" | "requested" | "approved" | "denied";
+  ndaAcceptedAt: string | null;
+  trainingCompletedAt: string | null;
+  businessCase: string;
+  violationCount: number;
+  hasKey: boolean;
+  managers: string[];
+  history?: { at: string; actor: string; action: string; detail?: string }[];
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  description: string;
+  loanTypes: readonly string[];
+}
+
+export interface Me {
+  identity: { sub: string; email: string; name?: string; isAdmin: boolean };
+  registry: string;
+  categories: Category[];
+  memberships: Membership[];
+}
+
+/** What the current viewer is allowed to see. */
+export interface Effective {
+  loaded: boolean;
+  isAdmin: boolean;
+  previewing: Persona | null;
+  categories: string[]; // approved categories
+  loanTypes: string[];
+  competitor: boolean;
+  partnerName?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Demo personas (admin "preview as")
+// ---------------------------------------------------------------------------
+export interface Persona {
+  id: string;
+  label: string;
+  partnerName: string;
+  categories: string[];
+  loanTypes: string[];
+  competitor: boolean;
+}
+
+export const PERSONAS: Persona[] = [
+  { id: "acme", label: "Acme Auto Leads · Auto Lead Gen", partnerName: "Acme Auto Leads", categories: ["auto-lead-gen"], loanTypes: ["VL"], competitor: false },
+  { id: "silverstate", label: "Silver State Title · Real Estate Settlement", partnerName: "Silver State Title", categories: ["real-estate-settlement"], loanTypes: ["HE", "ML"], competitor: false },
+  { id: "safeguard", label: "SafeGuard Protection · Auto Insurance (competitor-flagged)", partnerName: "SafeGuard Protection", categories: ["auto-insurance-protection"], loanTypes: ["VL"], competitor: true },
+];
+
+// ---------------------------------------------------------------------------
+// Tiny external store (readable synchronously from protectedRoutes/display fns)
+// ---------------------------------------------------------------------------
+type State = { me: Me | null; loading: boolean; error?: string; previewId: string | null };
+
+const PREVIEW_KEY = "ml-preview-persona";
+const readPreview = () => {
+  try {
+    return localStorage.getItem(PREVIEW_KEY);
+  } catch {
+    return null;
+  }
+};
+
+let state: State = { me: null, loading: false, previewId: typeof window !== "undefined" ? readPreview() : null };
+const listeners = new Set<() => void>();
+const setState = (patch: Partial<State>) => {
+  state = { ...state, ...patch };
+  listeners.forEach((l) => l());
+};
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+export const partnerStore = {
+  get: () => state,
+  setPreview(id: string | null) {
+    try {
+      if (id) localStorage.setItem(PREVIEW_KEY, id);
+      else localStorage.removeItem(PREVIEW_KEY);
+    } catch {
+      /* ignore */
+    }
+    setState({ previewId: id });
+  },
+  reset: () => setState({ me: null, loading: false, error: undefined }),
+};
+
+export function getEffective(): Effective {
+  const { me, previewId } = state;
+  const isAdmin = !!me?.identity.isAdmin;
+  const persona = isAdmin && previewId ? PERSONAS.find((p) => p.id === previewId) ?? null : null;
+  if (persona) {
+    return {
+      loaded: true,
+      isAdmin: false, // previewing = see exactly what the partner sees
+      previewing: persona,
+      categories: persona.categories,
+      loanTypes: persona.loanTypes,
+      competitor: persona.competitor,
+      partnerName: persona.partnerName,
+    };
+  }
+  const approved = (me?.memberships ?? []).filter((m) => m.status === "approved");
+  return {
+    loaded: !!me,
+    isAdmin,
+    previewing: null,
+    categories: [...new Set(approved.map((m) => m.category))],
+    loanTypes: [...new Set(approved.flatMap((m) => m.loanTypes))],
+    competitor: approved.some((m) => m.competitor),
+    partnerName: approved[0]?.partnerName ?? me?.memberships[0]?.partnerName,
+  };
+}
+
+export function usePartner() {
+  const s = useSyncExternalStore(subscribe, () => state, () => state);
+  return { ...s, effective: getEffective() };
+}
+
+/** Authenticated fetch to the gateway's portal API. */
+export function usePortalApi() {
+  const context = useZudoku();
+  return async <T,>(path: string, init: RequestInit = {}): Promise<T> => {
+    const req = await context.signRequest(
+      new Request(`${GATEWAY_URL}${path}`, {
+        ...init,
+        headers: { "content-type": "application/json", ...(init.headers ?? {}) },
+      }),
+    );
+    const res = await fetch(req);
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.detail ?? body.title ?? `Request failed (${res.status})`);
+    return body as T;
+  };
+}
+
+/**
+ * Mounted once (via a slot). Loads /portal/me after login and re-renders the
+ * router so navigation `display` rules and protected routes re-evaluate.
+ */
+export function PartnerContextLoader() {
+  const auth = useAuth();
+  const api = usePortalApi();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { me, loading, previewId } = usePartner();
+
+  const refresh = async () => {
+    setState({ loading: true });
+    try {
+      const data = await api<Me>("/portal/me");
+      setState({ me: data, loading: false, error: undefined });
+    } catch (e) {
+      setState({ loading: false, error: String(e) });
+    }
+  };
+
+  useEffect(() => {
+    if (auth.isAuthenticated && !me && !loading) void refresh();
+    if (!auth.isAuthenticated && me) partnerStore.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth.isAuthenticated]);
+
+  // Re-render the router when entitlements change so nav + guards update.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    navigate(location.pathname + location.search + location.hash, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me, previewId]);
+
+  return null;
+}
+
+export const refreshPartner = async (api: ReturnType<typeof usePortalApi>) => {
+  const data = await api<Me>("/portal/me");
+  setState({ me: data, loading: false, error: undefined });
+  return data;
+};
+
+// ---------------------------------------------------------------------------
+// Access rules used by protectedRoutes, navigation and <Restricted>
+// ---------------------------------------------------------------------------
+export const can = {
+  seeCategory: (categoryId: string) => {
+    const e = getEffective();
+    return e.isAdmin || e.categories.includes(categoryId);
+  },
+  seeLoanType: (lt: string) => {
+    const e = getEffective();
+    return e.isAdmin || e.loanTypes.includes(lt);
+  },
+  seeCompetitorRestricted: () => {
+    const e = getEffective();
+    return e.isAdmin || (e.categories.length > 0 && !e.competitor);
+  },
+  admin: () => getEffective().isAdmin,
+};
+
+// Zudoku serializes navigation/route-guard callbacks, so they can't close over
+// imports. Expose the checks on a global the callbacks can reach.
+(globalThis as any).__mlCan = can;

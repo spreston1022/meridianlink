@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CollateralResponse xmlns="urn:meridianlink:consumer:v1">
+  <ApplicationId>{applicationId}</ApplicationId>
+  <LoanType>VL</LoanType>
+  <Vehicle>
+    <VIN>1HGCV1F34PA012345</VIN>
+    <Year>2023</Year>
+    <Make>Honda</Make>
+    <Model>Accord</Model>
+    <Mileage>12400</Mileage>
+    <Condition>USED</Condition>
+  </Vehicle>
+</CollateralResponse>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ApplicationSubmitResponse xmlns="urn:meridianlink:consumer:v1">
+  <ApplicationId>APP-20261201-0042</ApplicationId>
+  <LenderId>{lenderId}</LenderId>
+  <Status>RECEIVED</Status>
+  <ReceivedAt>2026-12-01T17:04:11Z</ReceivedAt>
+</ApplicationSubmitResponse>

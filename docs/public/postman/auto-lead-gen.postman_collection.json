@@ -1,0 +1,205 @@
+{
+  "info": {
+    "name": "MeridianLink Consumer API: Auto Lead Gen",
+    "description": "Submit vehicle loan leads and track their status.\n\nGenerated from consumer-api.xsd v1.2. Set {{apiKey}} and {{lenderId}} from the Partner Portal.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{apiKey}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:9000"
+    },
+    {
+      "key": "apiKey",
+      "value": ""
+    },
+    {
+      "key": "lenderId",
+      "value": "LND-ACME-SANDBOX"
+    },
+    {
+      "key": "applicationId",
+      "value": "APP-VL-20261201-0042"
+    }
+  ],
+  "item": [
+    {
+      "name": "Submit vehicle loan application",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/xml"
+          },
+          {
+            "key": "X-ML-Schema-Version",
+            "value": "1.2"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/xml"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/consumer/v1/lenders/{{lenderId}}/applications/vehicle",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "consumer",
+            "v1",
+            "lenders",
+            "{{lenderId}}",
+            "applications",
+            "vehicle"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<VehicleLoanApplicationRequest xmlns=\"urn:meridianlink:consumer:v1\" SchemaVersion=\"1.2\">\n  <Applicant>\n    <FirstName>Jordan</FirstName>\n    <LastName>Rivera</LastName>\n    <DateOfBirth>1988-04-12</DateOfBirth>\n    <Email>jordan.rivera@example.com</Email>\n    <Phone>702-555-0142</Phone>\n    <MonthlyIncome>6250.00</MonthlyIncome>\n    <Address>\n      <Street>4505 S Maryland Pkwy</Street>\n      <City>Las Vegas</City>\n      <State>NV</State>\n      <Zip>89154</Zip>\n    </Address>\n  </Applicant>\n  <Vehicle>\n    <VIN>1HGCV1F34PA012345</VIN>\n    <Year>2023</Year>\n    <Make>Honda</Make>\n    <Model>Accord</Model>\n    <Mileage>12400</Mileage>\n    <Condition>USED</Condition>\n  </Vehicle>\n  <RequestedAmount>24500.00</RequestedAmount>\n  <TermMonths>60</TermMonths>\n  <DownPayment>3000.00</DownPayment>\n  <LeadSource>ACME-AUTO-LEADS</LeadSource>\n</VehicleLoanApplicationRequest>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "Sample response",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/xml"
+              },
+              {
+                "key": "X-ML-Schema-Version",
+                "value": "1.2"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/xml"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consumer/v1/lenders/{{lenderId}}/applications/vehicle",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consumer",
+                "v1",
+                "lenders",
+                "{{lenderId}}",
+                "applications",
+                "vehicle"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<VehicleLoanApplicationRequest xmlns=\"urn:meridianlink:consumer:v1\" SchemaVersion=\"1.2\">\n  <Applicant>\n    <FirstName>Jordan</FirstName>\n    <LastName>Rivera</LastName>\n    <DateOfBirth>1988-04-12</DateOfBirth>\n    <Email>jordan.rivera@example.com</Email>\n    <Phone>702-555-0142</Phone>\n    <MonthlyIncome>6250.00</MonthlyIncome>\n    <Address>\n      <Street>4505 S Maryland Pkwy</Street>\n      <City>Las Vegas</City>\n      <State>NV</State>\n      <Zip>89154</Zip>\n    </Address>\n  </Applicant>\n  <Vehicle>\n    <VIN>1HGCV1F34PA012345</VIN>\n    <Year>2023</Year>\n    <Make>Honda</Make>\n    <Model>Accord</Model>\n    <Mileage>12400</Mileage>\n    <Condition>USED</Condition>\n  </Vehicle>\n  <RequestedAmount>24500.00</RequestedAmount>\n  <TermMonths>60</TermMonths>\n  <DownPayment>3000.00</DownPayment>\n  <LeadSource>ACME-AUTO-LEADS</LeadSource>\n</VehicleLoanApplicationRequest>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "code": 201,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/xml"
+            }
+          ],
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ApplicationSubmitResponse xmlns=\"urn:meridianlink:consumer:v1\">\n  <ApplicationId>APP-20261201-0042</ApplicationId>\n  <LenderId>{lenderId}</LenderId>\n  <Status>RECEIVED</Status>\n  <ReceivedAt>2026-12-01T17:04:11Z</ReceivedAt>\n</ApplicationSubmitResponse>"
+        }
+      ]
+    },
+    {
+      "name": "Get application status",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/xml"
+          },
+          {
+            "key": "X-ML-Schema-Version",
+            "value": "1.2"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/consumer/v1/lenders/{{lenderId}}/applications/{{applicationId}}/status",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "consumer",
+            "v1",
+            "lenders",
+            "{{lenderId}}",
+            "applications",
+            "{{applicationId}}",
+            "status"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "Sample response",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/xml"
+              },
+              {
+                "key": "X-ML-Schema-Version",
+                "value": "1.2"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consumer/v1/lenders/{{lenderId}}/applications/{{applicationId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consumer",
+                "v1",
+                "lenders",
+                "{{lenderId}}",
+                "applications",
+                "{{applicationId}}",
+                "status"
+              ]
+            }
+          },
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/xml"
+            }
+          ],
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ApplicationStatusResponse xmlns=\"urn:meridianlink:consumer:v1\">\n  <ApplicationId>{applicationId}</ApplicationId>\n  <LoanType>VL</LoanType>\n  <Status>IN_REVIEW</Status>\n  <UpdatedAt>2026-12-01T17:22:40Z</UpdatedAt>\n  <Condition>Proof of income required</Condition>\n  <Condition>Verify insurance binder</Condition>\n</ApplicationStatusResponse>"
+        }
+      ]
+    }
+  ]
+}
