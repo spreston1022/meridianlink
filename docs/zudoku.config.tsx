@@ -171,16 +171,35 @@ const config: ZudokuConfig = {
 
   authentication: {
     // Demo Auth0 tenant provided by Zuplo. Replace with MeridianLink's IdP.
+    // No `audience`: the demo client isn't allowed to request one, so access
+    // tokens are opaque. The gateway validates them via the IdP's /userinfo.
     type: "auth0",
     domain: "auth.zuplo.site",
     clientId: "f8I87rdsCRo4nU2FHf0fHVwA9P7xi7Ml",
-    audience: "https://api.example.com/",
   },
 
   // Keys are issued by MeridianLink on approval (never self-created), and
   // partners can view/roll them here. Each key is scoped to one lender.
   apiKeys: {
     enabled: true,
+    // Served by the gateway (/portal/keys) from the partner registry, so it
+    // works with any IdP token format. Partners can view/copy keys; issuing and
+    // rotating stays with MeridianLink.
+    getConsumers: async (context) => {
+      const gateway =
+        (import.meta.env.ZUPLO_PUBLIC_GATEWAY_URL as string | undefined) ??
+        (import.meta.env.ZUPLO_SERVER_URL as string | undefined) ??
+        "http://localhost:9000";
+      const res = await fetch(await context.signRequest(new Request(`${gateway}/portal/keys`)));
+      if (!res.ok) throw new Error("Could not load your API keys");
+      const body = (await res.json()) as {
+        data: { id: string; label: string; apiKeys: { id: string; key: string; description?: string; createdOn: string; expiresOn?: string }[] }[];
+      };
+      return body.data.map((c) => ({ id: c.id, label: c.label, apiKeys: c.apiKeys, key: c.apiKeys[0] }));
+    },
+    rollKey: undefined,
+    deleteKey: undefined,
+    updateKeyDescription: undefined,
   },
 };
 

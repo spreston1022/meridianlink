@@ -18,6 +18,7 @@ import {
   createMembership,
   getMembership,
   issueKey,
+  listKeys,
   listMemberships,
   Membership,
   PartnerMetadata,
@@ -39,32 +40,16 @@ interface Identity {
   isAdmin: boolean;
 }
 
-const userInfoCache = new Map<string, { email: string; name?: string; verified: boolean }>();
-
 async function identify(request: ZuploRequest): Promise<Identity> {
-  const sub = request.user!.sub;
-  let info = userInfoCache.get(sub);
-  if (!info) {
-    // Access tokens don't carry email; ask the IdP (trusted) rather than the browser.
-    const issuer = (request.user!.data.iss as string) ?? "https://auth.zuplo.site/";
-    const res = await fetch(new URL("userinfo", issuer), {
-      headers: { authorization: request.headers.get("authorization") ?? "" },
-    });
-    const u: any = res.ok ? await res.json() : {};
-    info = {
-      email: String(u.email ?? "").toLowerCase(),
-      name: u.name,
-      verified: Boolean(u.email_verified),
-    };
-    if (info.email) userInfoCache.set(sub, info);
-  }
+  // Set by the portal-user-auth policy from the IdP's /userinfo (trusted).
+  const u = request.user!;
+  const email = String(u.data.email ?? "").toLowerCase();
+  const verified = Boolean(u.data.email_verified);
   const adminEmails = (environment.ADMIN_EMAILS ?? "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
   const adminDomains = (environment.ADMIN_EMAIL_DOMAINS ?? "meridianlink.com,zuplo.com").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
-  const domain = info.email.split("@")[1] ?? "";
-  const isAdmin =
-    adminEmails.includes(info.email) ||
-    (info.verified && adminDomains.includes(domain));
-  return { sub, email: info.email, name: info.name, isAdmin };
+  const domain = email.split("@")[1] ?? "";
+  const isAdmin = adminEmails.includes(email) || (verified && adminDomains.includes(domain));
+  return { sub: u.sub, email, name: u.data.name as string | undefined, isAdmin };
 }
 
 const json = (data: unknown, status = 200) =>
@@ -282,4 +267,23 @@ export async function rejectAccessRequest(request: ZuploRequest, context: ZuploC
   });
   audit(context, { action: "access_rejected", actor: me.email, partnerId: m.id, detail: b.reason });
   return json(view(updated, true));
+}
+
+// ---------------------------------------------------------------------------
+// GET /portal/keys: the signed-in partner's issued keys (powers the API Keys page)
+// ---------------------------------------------------------------------------
+export async function getMyKeys(request: ZuploRequest, context: ZuploContext) {
+  const me = await identify(request);
+  if (!me.email) return json({ data: [] });
+  const memberships = (await listMemberships(me.email)).filter(
+    (m) => m.metadata.status === "approved" && m.hasKey,
+  );
+  const data = await Promise.all(
+    memberships.map(async (m) => ({
+      id: m.id,
+      label: `${m.metadata.partnerName} · ${m.metadata.lenderId} (${m.metadata.tier})`,
+      apiKeys: await listKeys(m.id),
+    })),
+  );
+  return json({ data });
 }

@@ -193,6 +193,29 @@ export async function issueKey(id: string, description: string) {
   });
 }
 
+export interface IssuedKey {
+  id: string;
+  key: string;
+  description?: string;
+  createdOn: string;
+  expiresOn?: string;
+}
+
+export async function listKeys(id: string): Promise<IssuedKey[]> {
+  if (!config()) {
+    // In-memory mode can't mint real keys; show a placeholder so the flow is visible.
+    return [{ id: "demo", key: "not-issued: set ZUPLO_DEVELOPER_API_KEY to issue real keys", createdOn: new Date().toISOString() }];
+  }
+  const body = await dev(`/consumers/${id}/keys?key-format=visible`);
+  return (body.data ?? []).map((k: any) => ({
+    id: k.id,
+    key: k.key,
+    description: k.description,
+    createdOn: k.createdOn,
+    expiresOn: k.expiresOn ?? undefined,
+  }));
+}
+
 export function readHistory(m: Pick<Membership, "metadata">): AuditEvent[] {
   try {
     return JSON.parse(m.metadata.history || "[]");

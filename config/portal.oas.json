@@ -207,6 +207,35 @@
         ],
         "description": "MeridianLink: change tier / competitor flag / revoke."
       }
+    },
+    "/portal/keys": {
+      "get": {
+        "operationId": "getMyKeys",
+        "summary": "Signed-in partner's issued API keys",
+        "description": "Signed-in partner's issued API keys.",
+        "tags": [
+          "Partner Portal"
+        ],
+        "x-zuplo-route": {
+          "label": "Signed-in partner's issued API keys",
+          "corsPolicy": "anything-goes",
+          "handler": {
+            "export": "getMyKeys",
+            "module": "$import(./modules/portal-api)",
+            "options": {}
+          },
+          "policies": {
+            "inbound": [
+              "portal-user-auth"
+            ]
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   }
 }
