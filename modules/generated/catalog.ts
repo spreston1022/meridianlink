@@ -29,6 +29,7 @@ export const CATEGORIES = [
 ] as const;
 
 export interface OperationRule {
+  summary: string;
   categories: string[];
   responseStatus: number;
   responseSample?: string;
@@ -37,6 +38,7 @@ export interface OperationRule {
 
 export const OPERATIONS: Record<string, OperationRule> = {
   "submitVehicleApplication": {
+    "summary": "Submit vehicle loan application",
     "categories": [
       "auto-lead-gen"
     ],
@@ -71,6 +73,7 @@ export const OPERATIONS: Record<string, OperationRule> = {
     }
   },
   "getApplicationStatus": {
+    "summary": "Get application status",
     "categories": [
       "auto-lead-gen",
       "real-estate-settlement",
@@ -80,6 +83,7 @@ export const OPERATIONS: Record<string, OperationRule> = {
     "responseSample": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ApplicationStatusResponse xmlns=\"urn:meridianlink:consumer:v1\">\n  <ApplicationId>{applicationId}</ApplicationId>\n  <LoanType>VL</LoanType>\n  <Status>IN_REVIEW</Status>\n  <UpdatedAt>2026-12-01T17:22:40Z</UpdatedAt>\n  <Condition>Proof of income required</Condition>\n  <Condition>Verify insurance binder</Condition>\n</ApplicationStatusResponse>"
   },
   "getCollateral": {
+    "summary": "Get collateral details",
     "categories": [
       "real-estate-settlement",
       "auto-insurance-protection"
@@ -88,6 +92,7 @@ export const OPERATIONS: Record<string, OperationRule> = {
     "responseSample": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<CollateralResponse xmlns=\"urn:meridianlink:consumer:v1\">\n  <ApplicationId>{applicationId}</ApplicationId>\n  <LoanType>VL</LoanType>\n  <Vehicle>\n    <VIN>1HGCV1F34PA012345</VIN>\n    <Year>2023</Year>\n    <Make>Honda</Make>\n    <Model>Accord</Model>\n    <Mileage>12400</Mileage>\n    <Condition>USED</Condition>\n  </Vehicle>\n</CollateralResponse>"
   },
   "addProtectionProducts": {
+    "summary": "Add protection products",
     "categories": [
       "auto-insurance-protection"
     ],
@@ -106,6 +111,7 @@ export const OPERATIONS: Record<string, OperationRule> = {
     }
   },
   "submitSettlement": {
+    "summary": "Submit settlement details",
     "categories": [
       "real-estate-settlement"
     ],
@@ -126,6 +132,7 @@ export const OPERATIONS: Record<string, OperationRule> = {
     }
   },
   "getCreditDecision": {
+    "summary": "Get credit decision (internal)",
     "categories": [],
     "responseStatus": 200,
     "responseSample": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<CreditDecisionResponse xmlns=\"urn:meridianlink:consumer:v1\">\n  <ApplicationId>{applicationId}</ApplicationId>\n  <Decision>APPROVED</Decision>\n  <CreditTier>A+</CreditTier>\n  <ApprovedRate>5.49</ApprovedRate>\n</CreditDecisionResponse>"

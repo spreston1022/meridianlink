@@ -10,9 +10,16 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { Button, Head, Spinner } from "zudoku/components";
-import { checkSchema, type SchemaReport } from "../../scripts/xsd-core.mjs";
+import {
+  checkSchema,
+  parseXsd,
+  skeletonXml,
+  unusedRoots,
+  type NewOperation,
+  type SchemaReport,
+} from "../../scripts/xsd-core.mjs";
 import { usePortalApi } from "./partner-context";
-import { Panel, Pill } from "./ui";
+import { inputCls, Panel, Pill } from "./ui";
 
 type Source = {
   xsdPath: string;
@@ -41,6 +48,111 @@ function sampleChange(xsd: string) {
     );
 }
 
+/** Demo: a new "refinance offers" API, with its messages added to the schema. */
+const REFINANCE_XSD = `
+  <xs:element name="RefinanceOfferRequest">
+    <xs:annotation><xs:documentation>Ask the lender for refinance offers on an existing vehicle loan application.</xs:documentation></xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="ApplicationId" type="xs:string"/>
+        <xs:element name="CurrentRate" type="xs:decimal"/>
+        <xs:element name="CurrentBalance" type="xs:decimal"/>
+        <xs:element name="TermMonths" type="xs:int" minOccurs="0"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="RefinanceOfferResponse">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="ApplicationId" type="xs:string"/>
+        <xs:element name="LoanType" type="ml:LoanType"/>
+        <xs:element name="Offer" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Rate" type="xs:decimal"/>
+              <xs:element name="TermMonths" type="xs:int"/>
+              <xs:element name="MonthlyPayment" type="xs:decimal"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+`;
+const REFINANCE_REQUEST = `<?xml version="1.0" encoding="UTF-8"?>
+<RefinanceOfferRequest xmlns="urn:meridianlink:consumer:v1">
+  <ApplicationId>{applicationId}</ApplicationId>
+  <CurrentRate>8.49</CurrentRate>
+  <CurrentBalance>21450.00</CurrentBalance>
+  <TermMonths>60</TermMonths>
+</RefinanceOfferRequest>
+`;
+const REFINANCE_RESPONSE = `<?xml version="1.0" encoding="UTF-8"?>
+<RefinanceOfferResponse xmlns="urn:meridianlink:consumer:v1">
+  <ApplicationId>{applicationId}</ApplicationId>
+  <LoanType>VL</LoanType>
+  <Offer>
+    <Rate>6.24</Rate>
+    <TermMonths>60</TermMonths>
+    <MonthlyPayment>417.18</MonthlyPayment>
+  </Offer>
+  <Offer>
+    <Rate>6.74</Rate>
+    <TermMonths>48</TermMonths>
+    <MonthlyPayment>510.62</MonthlyPayment>
+  </Offer>
+</RefinanceOfferResponse>
+`;
+
+const kebab = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+
+type ApiDraft = {
+  operationId: string;
+  summary: string;
+  method: string;
+  path: string;
+  tag: string;
+  categories: string[];
+  requestElement: string;
+  responseElement: string;
+  requestSample: string;
+  responseSample: string;
+};
+
+const emptyDraft = (): ApiDraft => ({
+  operationId: "",
+  summary: "",
+  method: "post",
+  path: "/consumer/v1/lenders/{lenderId}/",
+  tag: "Applications",
+  categories: [],
+  requestElement: "",
+  responseElement: "",
+  requestSample: "",
+  responseSample: "",
+});
+
+function toOperation(d: ApiDraft): { op: NewOperation; samples: Record<string, string> } {
+  const base = `samples/${kebab(d.operationId || "new-api")}`;
+  const samples: Record<string, string> = {};
+  const op: NewOperation = {
+    operationId: d.operationId,
+    method: d.method,
+    path: d.path,
+    summary: d.summary,
+    tag: d.tag || "Applications",
+    categories: d.categories,
+    response: { element: d.responseElement, sample: `${base}.response.xml` },
+  };
+  samples[op.response.sample] = d.responseSample;
+  if (d.requestElement) {
+    op.request = { element: d.requestElement, sample: `${base}.request.xml` };
+    samples[op.request.sample] = d.requestSample;
+  }
+  return { op, samples };
+}
+
 export function SchemaPublishingPage() {
   const api = usePortalApi();
   const [source, setSource] = useState<Source | null>(null);
@@ -51,27 +163,70 @@ export function SchemaPublishingPage() {
   const [publishing, setPublishing] = useState(false);
   const [result, setResult] = useState<{ pullRequest?: string; error?: string } | null>(null);
   const [onlyBreaking, setOnlyBreaking] = useState(false);
+  const [drafts, setDrafts] = useState<ApiDraft[]>([]);
 
   useEffect(() => {
     api<Source>("/portal/schema").then(setSource, (e) => setLoadError(e.message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const parsed = useMemo(() => {
+    try {
+      return xsdText ? parseXsd(xsdText) : null;
+    } catch {
+      return null;
+    }
+  }, [xsdText]);
+  const candidates = parsed && source ? unusedRoots(parsed, source.manifest) : [];
+  const newApis = drafts.map(toOperation);
+
   const report: SchemaReport | null = useMemo(() => {
     if (!source || !xsdText) return null;
     try {
-      return checkSchema({ xsdText, currentXsdText: source.xsd, manifest: source.manifest, samples: source.samples });
+      return checkSchema({
+        xsdText,
+        currentXsdText: source.xsd,
+        manifest: source.manifest,
+        samples: { ...source.samples, ...Object.assign({}, ...newApis.map((a) => a.samples)) },
+        newOperations: newApis.map((a) => a.op),
+      });
     } catch (e: any) {
       return { ok: false, checks: [{ status: "fail", title: "Check failed", detail: String(e.message ?? e) }], diff: [], version: null };
     }
-  }, [source, xsdText]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source, xsdText, JSON.stringify(drafts)]);
 
   const currentVersion = source ? /<xs:schema[^>]*\sversion="([^"]+)"/.exec(source.xsd)?.[1] : undefined;
-  const load = (name: string, text: string) => {
+  const load = (name: string, text: string, apis: ApiDraft[] = []) => {
     setFileName(name);
     setXsdText(text);
+    setDrafts(apis);
     setResult(null);
   };
+  const loadSampleNewApi = () => {
+    if (!source) return;
+    const current = /<xs:schema[^>]*\sversion="([^"]+)"/.exec(source.xsd)?.[1] ?? "1.0";
+    const [maj, min] = current.split(".").map(Number);
+    const xsd = source.xsd
+      .replace(/(<xs:schema[^>]*\sversion=")[^"]+"/, `$1${maj}.${(min || 0) + 1}"`)
+      .replace("</xs:schema>", `${REFINANCE_XSD}\n</xs:schema>`);
+    load("consumer-api (new refinance API).xsd", xsd, [
+      {
+        operationId: "getRefinanceOffers",
+        summary: "Get refinance offers",
+        method: "post",
+        path: "/consumer/v1/lenders/{lenderId}/applications/{applicationId}/refinance-offers",
+        tag: "Applications",
+        categories: ["auto-lead-gen"],
+        requestElement: "RefinanceOfferRequest",
+        responseElement: "RefinanceOfferResponse",
+        requestSample: REFINANCE_REQUEST,
+        responseSample: REFINANCE_RESPONSE,
+      },
+    ]);
+  };
+  const updateDraft = (i: number, patch: Partial<ApiDraft>) =>
+    setDrafts((ds) => ds.map((d, j) => (j === i ? { ...d, ...patch } : d)));
   const onFile = async (f: File | undefined) => {
     if (f) load(f.name, await f.text());
   };
@@ -83,7 +238,12 @@ export function SchemaPublishingPage() {
     try {
       const r = await api<{ pullRequest: string }>("/portal/schema/publish", {
         method: "POST",
-        body: JSON.stringify({ xsd: xsdText, notes }),
+        body: JSON.stringify({
+          xsd: xsdText,
+          notes,
+          operations: newApis.map((a) => a.op),
+          samples: Object.assign({}, ...newApis.map((a) => a.samples)),
+        }),
       });
       setResult({ pullRequest: r.pullRequest });
     } catch (e: any) {
@@ -133,9 +293,129 @@ export function SchemaPublishingPage() {
               <button className="text-primary underline" onClick={() => load(`consumer-api (sample change).xsd`, sampleChange(source.xsd))}>
                 Use a sample change
               </button>
-              <span className="text-muted-foreground"> · adds an optional Vehicle/Trim element and bumps the version, for a demo</span>
+              <span className="text-muted-foreground"> · updates an existing API (adds an optional Vehicle/Trim)</span>
+              <br />
+              <button className="text-primary underline" onClick={loadSampleNewApi}>
+                Use a sample new API
+              </button>
+              <span className="text-muted-foreground"> · adds a "Get refinance offers" API with its messages and samples</span>
             </div>
           </Panel>
+
+          {xsdText && parsed && (
+            <Panel
+              title="New APIs (optional)"
+              right={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!candidates.length}
+                  onClick={() =>
+                    setDrafts((ds) => [...ds, { ...emptyDraft(), responseElement: candidates.find((c) => /Response$/.test(c)) ?? candidates[0] ?? "" }])
+                  }
+                >
+                  Add an API
+                </Button>
+              }
+            >
+              <p className="text-sm text-muted-foreground">
+                {candidates.length
+                  ? `The schema has message elements no API uses yet: ${candidates.join(", ")}. Add an API to expose them. New APIs start ungranted: no partner can call or see one until an approver ticks it.`
+                  : "To add an API, include its request and response elements in the XSD first."}
+              </p>
+              {drafts.map((d, i) => {
+                const elements = Object.keys(parsed.elements);
+                return (
+                  <div key={i} className="mt-4 space-y-3 rounded-lg border p-4 text-sm">
+                    <div className="flex items-center justify-between">
+                      <div className="font-medium">{d.summary || "New API"}</div>
+                      <button className="text-xs text-red-600 underline" onClick={() => setDrafts((ds) => ds.filter((_, j) => j !== i))}>
+                        Remove
+                      </button>
+                    </div>
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <label className="grid gap-1">
+                        <span className="text-xs text-muted-foreground">Summary</span>
+                        <input id={`api-${i}-summary`} className={inputCls} value={d.summary} onChange={(e) => updateDraft(i, { summary: e.target.value })} placeholder="Get refinance offers" />
+                      </label>
+                      <label className="grid gap-1">
+                        <span className="text-xs text-muted-foreground">API name (camelCase)</span>
+                        <input id={`api-${i}-id`} className={inputCls} value={d.operationId} onChange={(e) => updateDraft(i, { operationId: e.target.value })} placeholder="getRefinanceOffers" />
+                      </label>
+                      <label className="grid gap-1 md:col-span-2">
+                        <span className="text-xs text-muted-foreground">Method and path</span>
+                        <div className="flex gap-2">
+                          <select id={`api-${i}-method`} className={inputCls} value={d.method} onChange={(e) => updateDraft(i, { method: e.target.value })}>
+                            {["get", "post", "put", "patch", "delete"].map((m) => (
+                              <option key={m} value={m}>{m.toUpperCase()}</option>
+                            ))}
+                          </select>
+                          <input id={`api-${i}-path`} className={inputCls + " flex-1 font-mono"} value={d.path} onChange={(e) => updateDraft(i, { path: e.target.value })} />
+                        </div>
+                      </label>
+                      <label className="grid gap-1">
+                        <span className="text-xs text-muted-foreground">Request element</span>
+                        <select id={`api-${i}-req`} className={inputCls} value={d.requestElement} onChange={(e) => updateDraft(i, { requestElement: e.target.value })}>
+                          <option value="">None (no request body)</option>
+                          {elements.map((el) => <option key={el} value={el}>{el}</option>)}
+                        </select>
+                      </label>
+                      <label className="grid gap-1">
+                        <span className="text-xs text-muted-foreground">Response element</span>
+                        <select id={`api-${i}-res`} className={inputCls} value={d.responseElement} onChange={(e) => updateDraft(i, { responseElement: e.target.value })}>
+                          <option value="">Choose…</option>
+                          {elements.map((el) => <option key={el} value={el}>{el}</option>)}
+                        </select>
+                      </label>
+                      <div className="grid gap-1 md:col-span-2">
+                        <span className="text-xs text-muted-foreground">Integration categories that can be granted it (none = internal)</span>
+                        <div className="flex flex-wrap gap-3">
+                          {source.manifest.categories.map((c: any) => (
+                            <label key={c.id} className="flex items-center gap-1">
+                              <input
+                                type="checkbox"
+                                checked={d.categories.includes(c.id)}
+                                onChange={(e) =>
+                                  updateDraft(i, { categories: e.target.checked ? [...d.categories, c.id] : d.categories.filter((x) => x !== c.id) })
+                                }
+                              />
+                              {c.name}
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                      {(["request", "response"] as const).map((side) => {
+                        const el = side === "request" ? d.requestElement : d.responseElement;
+                        const key = side === "request" ? "requestSample" : "responseSample";
+                        if (!el) return null;
+                        return (
+                          <label key={side} className="grid gap-1">
+                            <span className="flex items-center justify-between text-xs text-muted-foreground">
+                              Sample {side} (XML)
+                              <button
+                                type="button"
+                                className="text-primary underline"
+                                onClick={() => updateDraft(i, { [key]: skeletonXml(parsed, el) } as Partial<ApiDraft>)}
+                              >
+                                Generate from schema
+                              </button>
+                            </span>
+                            <textarea
+                              id={`api-${i}-${side}-sample`}
+                              className={inputCls + " font-mono text-xs"}
+                              rows={8}
+                              value={d[key]}
+                              onChange={(e) => updateDraft(i, { [key]: e.target.value } as Partial<ApiDraft>)}
+                            />
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </Panel>
+          )}
 
           {report && (
             <Panel
@@ -217,7 +497,9 @@ export function SchemaPublishingPage() {
                 )}
                 <div className="flex flex-wrap items-center gap-3">
                   <Button disabled={!report.ok || publishing || !source.publishConfigured} onClick={publish}>
-                    {publishing ? "Opening pull request…" : `Publish v${report.version ?? "?"}`}
+                    {publishing
+                      ? "Opening pull request…"
+                      : `Publish v${report.version ?? "?"}${drafts.length ? ` with ${drafts.length} new API${drafts.length > 1 ? "s" : ""}` : ""}`}
                   </Button>
                   {!report.ok && <span className="text-muted-foreground">Fix the failed checks first.</span>}
                 </div>

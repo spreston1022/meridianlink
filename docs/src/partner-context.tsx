@@ -64,6 +64,7 @@ export interface Me {
   registry: string;
   categories: Category[];
   docCatalog: { slug: string; title: string; defaults?: { hideFromCompetitors?: boolean } }[];
+  operationCatalog?: { id: string; summary: string; categories: string[] }[];
   memberships: Membership[];
 }
 
@@ -148,7 +149,31 @@ const readPreview = () => {
 
 let state: State = { me: null, loading: false, previewId: typeof window !== "undefined" ? readPreview() : null };
 const listeners = new Set<() => void>();
+// ---------------------------------------------------------------------------
+// Partner-facing APIs. Loaded from the gateway (/portal/me), which reads the
+// service manifest, so APIs added through Schema publishing appear here (and
+// on the Approvals page) without a portal change. The list below is only used
+// until that loads.
+// ---------------------------------------------------------------------------
+type OpInfo = { id: string; summary: string; categories: string[] };
+let operations: OpInfo[] = [
+  { id: "submitVehicleApplication", summary: "Submit vehicle loan application", categories: ["auto-lead-gen"] },
+  { id: "getApplicationStatus", summary: "Get application status", categories: ["auto-lead-gen", "real-estate-settlement", "auto-insurance-protection"] },
+  { id: "getCollateral", summary: "Get collateral details", categories: ["real-estate-settlement", "auto-insurance-protection"] },
+  { id: "addProtectionProducts", summary: "Add protection products", categories: ["auto-insurance-protection"] },
+  { id: "submitSettlement", summary: "Submit settlement details", categories: ["real-estate-settlement"] },
+];
+/** Display names by operation ID (kept in sync with the loaded catalog). */
+export const OP_LABELS: Record<string, string> = Object.fromEntries(operations.map((o) => [o.id, o.summary]));
+export const partnerOps = () => operations.map((o) => o.id);
+/** Suggested starting set for a category: every API in that category. */
+export const categoryOps = (category: string) => operations.filter((o) => o.categories.includes(category)).map((o) => o.id);
+
 const setState = (patch: Partial<State>) => {
+  if (patch.me?.operationCatalog?.length) {
+    operations = patch.me.operationCatalog;
+    for (const o of operations) OP_LABELS[o.id] = o.summary;
+  }
   state = { ...state, ...patch };
   listeners.forEach((l) => l());
 };

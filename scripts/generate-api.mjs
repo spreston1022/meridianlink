@@ -365,6 +365,7 @@ function buildCatalog() {
   const ops = {};
   for (const op of manifest.operations) {
     const rule = {
+      summary: op.summary,
       categories: op.categories,
       responseStatus: op.response.status ?? 200,
       responseSample: readSample(op.response.sample),
@@ -388,6 +389,7 @@ export const SCHEMA_VERSION = ${JSON.stringify(xsd.version)};
 export const CATEGORIES = ${JSON.stringify(manifest.categories, null, 2)} as const;
 
 export interface OperationRule {
+  summary: string;
   categories: string[];
   responseStatus: number;
   responseSample?: string;

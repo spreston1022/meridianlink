@@ -56,6 +56,22 @@ export async function publishSchema(request: ZuploRequest, context: ZuploContext
 
   const b: any = await request.json().catch(() => ({}));
   const xsd = String(b.xsd ?? "");
+  // New APIs: manifest entries plus their sample payloads. Detailed checks ran
+  // in the portal and run again in the generate Action; this is a sanity check.
+  const newOps: any[] = Array.isArray(b.operations) ? b.operations : [];
+  const newSamples: Record<string, string> = b.samples && typeof b.samples === "object" ? b.samples : {};
+  const existingIds = new Set(SCHEMA_SOURCE.manifest.operations.map((o: any) => o.operationId));
+  for (const op of newOps) {
+    if (!/^[a-z][A-Za-z0-9]*$/.test(op?.operationId ?? "") || existingIds.has(op.operationId)) {
+      return HttpProblems.badRequest(request, context, { detail: `Invalid or duplicate API name: ${op?.operationId}` });
+    }
+    if (!/^\/consumer\/v\d+\/lenders\/\{lenderId\}\//.test(op.path ?? "")) {
+      return HttpProblems.badRequest(request, context, { detail: `Invalid path for ${op.operationId}` });
+    }
+  }
+  for (const p of Object.keys(newSamples)) {
+    if (!/^samples\/[\w.-]+\.xml$/.test(p)) return HttpProblems.badRequest(request, context, { detail: `Invalid sample path: ${p}` });
+  }
   const version = /<xs:schema[^>]*\sversion="([^"]+)"/.exec(xsd)?.[1];
   if (!/<xs:schema[\s>]/.test(xsd) || !version) {
     return HttpProblems.badRequest(request, context, { detail: 'That file isn\'t an XML Schema with a version="…" attribute.' });
@@ -101,9 +117,16 @@ export async function publishSchema(request: ZuploRequest, context: ZuploContext
       method: "PUT",
       body: JSON.stringify({ message: `Schema v${version}, published by ${me.email}`, content: b64(xsd), branch, sha: live.sha }),
     });
+    for (const [p, xml] of Object.entries(newSamples)) {
+      await call(`/contents/api-source/${p}`, {
+        method: "PUT",
+        body: JSON.stringify({ message: `Add sample ${p}`, content: b64(String(xml)), branch }),
+      });
+    }
     const man = await call(`/contents/${manifestPath}?ref=${branch}`);
     const manifest = JSON.parse(unb64(man.content));
     manifest.previousXsd = historyFile;
+    manifest.operations.push(...newOps);
     await call(`/contents/${manifestPath}`, {
       method: "PUT",
       body: JSON.stringify({ message: "Point the change report at the outgoing version", content: b64(JSON.stringify(manifest, null, 2) + "\n"), branch, sha: man.sha }),
@@ -112,19 +135,29 @@ export async function publishSchema(request: ZuploRequest, context: ZuploContext
     const pr = await call("/pulls", {
       method: "POST",
       body: JSON.stringify({
-        title: `Consumer API schema v${liveVersion} → v${version}`,
+        title: `Consumer API schema v${liveVersion} → v${version}${newOps.length ? ` (+${newOps.length} new API${newOps.length > 1 ? "s" : ""})` : ""}`,
         head: branch,
         base: "main",
         body: [
           `Published from the partner portal by ${me.email}.`,
           "",
           "The **Generate API artifacts from XSD** check regenerates OpenAPI, gateway routes, validation rules, Postman collections and the change report on this PR. Merging it deploys the new schema to the gateway and docs together.",
+          newOps.length
+            ? `\n**New APIs** (no partner can call or see them until an approver grants them):\n${newOps
+                .map((o) => `- \`${String(o.method).toUpperCase()} ${o.path}\`: ${o.summary} (${(o.categories ?? []).join(", ") || "internal"})`)
+                .join("\n")}`
+            : "",
           b.notes ? `\n**Notes:** ${String(b.notes).slice(0, 2000)}` : "",
         ].join("\n"),
       }),
     });
 
-    audit(context, { action: "schema_publish_requested", actor: me.email, detail: `v${liveVersion} → v${version}`, pr: pr.html_url });
+    audit(context, {
+      action: "schema_publish_requested",
+      actor: me.email,
+      detail: `v${liveVersion} → v${version}${newOps.length ? `; new APIs: ${newOps.map((o) => o.operationId).join(", ")}` : ""}`,
+      pr: pr.html_url,
+    });
     return new Response(JSON.stringify({ pullRequest: pr.html_url, branch, version }), {
       status: 201,
       headers: { "content-type": "application/json" },
