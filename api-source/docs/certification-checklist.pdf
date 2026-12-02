@@ -1,0 +1,51 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 1260 >>
+stream
+BT
+/F2 18 Tf 1 0 0 1 56 760 Tm (Partner Integration Certification Checklist) Tj
+/F1 10 Tf 1 0 0 1 56 730 Tm (MeridianLink Consumer Marketplace  |  Sample document for the partner portal POC) Tj
+/F1 11 Tf 1 0 0 1 56 708 Tm () Tj
+/F2 12 Tf 1 0 0 1 56 685 Tm (Before requesting production access) Tj
+/F1 11 Tf 1 0 0 1 56 661 Tm (1. Sandbox integration passes all XSD validation [no X-ML-Version-Mismatch warnings].) Tj
+/F1 11 Tf 1 0 0 1 56 638 Tm (2. At least one pilot client has reviewed the integration in its sandbox lender.) Tj
+/F1 11 Tf 1 0 0 1 56 615 Tm (3. Error handling covers 400 [schema], 403 [entitlement] and 429 [rate limit].) Tj
+/F1 11 Tf 1 0 0 1 56 592 Tm (4. No deprecated elements are sent [X-ML-Deprecation-Warning is absent].) Tj
+/F1 11 Tf 1 0 0 1 56 569 Tm (5. Callback URLs are registered and reachable from MeridianLink.) Tj
+/F1 11 Tf 1 0 0 1 56 546 Tm () Tj
+/F2 12 Tf 1 0 0 1 56 523 Tm (Certification review) Tj
+/F1 11 Tf 1 0 0 1 56 499 Tm (6. MeridianLink reviews request logs from the sandbox for the last 14 days.) Tj
+/F1 11 Tf 1 0 0 1 56 476 Tm (7. Pilot client signs off; the lender consents to production credentials.) Tj
+/F1 11 Tf 1 0 0 1 56 453 Tm (8. Production key is issued per lender, scoped to the approved operations.) Tj
+ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1708
+%%EOF

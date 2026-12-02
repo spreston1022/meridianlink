@@ -333,6 +333,45 @@
           }
         ]
       }
+    },
+    "/portal/docs/{slug}/file": {
+      "get": {
+        "operationId": "getMyDocFile",
+        "summary": "PDF document, if enabled for the signed-in user",
+        "description": "PDF document, if enabled for the signed-in user",
+        "tags": [
+          "Partner Portal"
+        ],
+        "x-zuplo-route": {
+          "label": "PDF document, if enabled for the signed-in user",
+          "corsPolicy": "anything-goes",
+          "handler": {
+            "export": "getMyDocFile",
+            "module": "$import(./modules/portal-api)",
+            "options": {}
+          },
+          "policies": {
+            "inbound": [
+              "portal-user-auth"
+            ]
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
     }
   }
 }

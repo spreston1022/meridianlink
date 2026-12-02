@@ -15,7 +15,7 @@ import {
 import { CATEGORIES, OPERATIONS } from "./generated/catalog";
 import { audit } from "./audit";
 import { specFor } from "./spec-filter";
-import { cleanDocs, defaultDocs, DOC_CATALOG, encodeDocs, listFor, Reader, renderFor, storedDocs } from "./docs-access";
+import { cleanDocs, defaultDocs, DOC_CATALOG, encodeDocs, listFor, pdfFor, Reader, renderFor, storedDocs } from "./docs-access";
 import {
   createMembership,
   getMembership,
@@ -439,4 +439,19 @@ export async function getMyDoc(request: ZuploRequest, context: ZuploContext) {
     return HttpProblems.forbidden(request, context, { detail: "This article isn't enabled for your account." });
   }
   return new Response(JSON.stringify(doc), { headers: noStore });
+}
+
+export async function getMyDocFile(request: ZuploRequest, context: ZuploContext) {
+  const reader = await readerFor(request);
+  const bytes = pdfFor(request.params.slug, reader);
+  if (!bytes) {
+    return HttpProblems.forbidden(request, context, { detail: "This document isn't enabled for your account." });
+  }
+  return new Response(bytes as unknown as BodyInit, {
+    headers: {
+      "content-type": "application/pdf",
+      "content-disposition": `inline; filename="${request.params.slug}.pdf"`,
+      "cache-control": "private, no-store",
+    },
+  });
 }

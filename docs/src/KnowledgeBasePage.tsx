@@ -9,9 +9,10 @@
  */
 import { useEffect, useState } from "react";
 import { Head, Markdown, Spinner } from "zudoku/components";
-import { findPersona, previewHeaders, usePartner, usePortalApi } from "./partner-context";
+import { useZudoku } from "zudoku/hooks";
+import { findPersona, GATEWAY_URL, previewHeaders, usePartner, usePortalApi } from "./partner-context";
 
-type DocRef = { slug: string; title: string };
+type DocRef = { slug: string; kind?: "article" | "pdf"; title: string };
 type Doc = DocRef & { markdown: string };
 
 const currentSlug = () => (typeof window === "undefined" ? "" : decodeURIComponent(window.location.hash.slice(1)));
@@ -24,6 +25,8 @@ export function KnowledgeBasePage() {
   const [slug, setSlug] = useState(currentSlug());
   const [doc, setDoc] = useState<Doc | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const zudoku = useZudoku();
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
 
   useEffect(() => {
     const onHash = () => setSlug(currentSlug());
@@ -49,9 +52,24 @@ export function KnowledgeBasePage() {
       return;
     }
     setDoc(null);
-    api<Doc>(`/portal/docs/${encodeURIComponent(active.slug)}`, { headers: previewHeaders(persona) }).then(setDoc, (e) =>
-      setError(e.message),
-    );
+    setPdfUrl(null);
+    let objectUrl: string | null = null;
+    api<Doc>(`/portal/docs/${encodeURIComponent(active.slug)}`, { headers: previewHeaders(persona) }).then(async (d) => {
+      setDoc(d);
+      if (d.kind === "pdf") {
+        // Fetched with the viewer's login; the gateway checks access first.
+        const req = await zudoku.signRequest(
+          new Request(`${GATEWAY_URL}/portal/docs/${encodeURIComponent(d.slug)}/file`, { headers: previewHeaders(persona) }),
+        );
+        const res = await fetch(req);
+        if (!res.ok) throw new Error("This document isn't enabled for your account.");
+        objectUrl = URL.createObjectURL(await res.blob());
+        setPdfUrl(objectUrl);
+      }
+    }).catch((e) => setError(e.message));
+    return () => {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.slug, previewId]);
 
@@ -90,6 +108,7 @@ export function KnowledgeBasePage() {
                     className={`block rounded px-2 py-1 ${d.slug === active?.slug ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground"}`}
                   >
                     {d.title}
+                    {d.kind === "pdf" && <span className="ml-1 rounded bg-muted px-1 text-[10px] uppercase">pdf</span>}
                   </a>
                 </li>
               ))}
@@ -103,7 +122,22 @@ export function KnowledgeBasePage() {
             ) : (
               <>
                 <h2 className="mb-4 text-2xl font-semibold">{doc.title}</h2>
-                <Markdown className="prose max-w-none dark:prose-invert" content={doc.markdown} />
+                {doc.kind === "pdf" ? (
+                  pdfUrl ? (
+                    <div className="space-y-2">
+                      <a className="text-sm text-primary underline" href={pdfUrl} download={`${doc.slug}.pdf`}>
+                        Download PDF
+                      </a>
+                      <iframe title={doc.title} src={pdfUrl} className="h-[75vh] w-full rounded-md border" />
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Spinner /> Loading PDF…
+                    </div>
+                  )
+                ) : (
+                  <Markdown className="prose max-w-none dark:prose-invert" content={doc.markdown} />
+                )}
               </>
             )}
           </article>

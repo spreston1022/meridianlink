@@ -127,6 +127,7 @@ function RequestRow({ r, onChange }: { r: Membership; onChange: () => void }) {
                   }}
                 />
                 {c.title}
+                {(c as any).kind === "pdf" && <span className="rounded bg-muted px-1 text-[10px] uppercase">pdf</span>}
                 {r.suggestedDocs.includes(c.slug) && <span className="text-muted-foreground">· default</span>}
               </label>
             ))}

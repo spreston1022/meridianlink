@@ -7,7 +7,7 @@
  * metadata. Articles are rendered per reader: sections marked for other loan
  * types, or not for competitors, are removed before they leave the gateway.
  */
-import { DOCS, Doc } from "./generated/docs";
+import { DOCS, Doc, PDF_FILES } from "./generated/docs";
 
 export interface Reader {
   isAdmin: boolean;
@@ -16,7 +16,7 @@ export interface Reader {
   competitor: boolean;
 }
 
-export const DOC_CATALOG = DOCS.map((d) => ({ slug: d.slug, title: d.title, defaults: d.defaults }));
+export const DOC_CATALOG = DOCS.map((d) => ({ slug: d.slug, kind: d.kind, title: d.title, defaults: d.defaults }));
 const SLUGS = DOCS.map((d) => d.slug);
 
 /** Articles the default rules allow for a partner profile. */
@@ -47,14 +47,18 @@ export function storedDocs(
 }
 
 export function listFor(reader: Reader) {
-  return DOCS.filter((d) => reader.isAdmin || reader.docs.includes(d.slug)).map((d) => ({ slug: d.slug, title: d.title }));
+  return DOCS.filter((d) => reader.isAdmin || reader.docs.includes(d.slug)).map((d) => ({ slug: d.slug, kind: d.kind, title: d.title }));
 }
 
 /** Markdown for one article as this reader sees it, or null if not allowed. */
-export function renderFor(slug: string, reader: Reader): { slug: string; title: string; markdown: string } | null {
+export function renderFor(
+  slug: string,
+  reader: Reader,
+): { slug: string; kind: Doc["kind"]; title: string; markdown: string } | null {
   const doc: Doc | undefined = DOCS.find((d) => d.slug === slug);
   if (!doc) return null;
   if (!reader.isAdmin && !reader.docs.includes(slug)) return null;
+  if (doc.kind === "pdf") return { slug: doc.slug, kind: doc.kind, title: doc.title, markdown: "" };
 
   const parts = doc.blocks.flatMap((b) => {
     if (reader.isAdmin) {
@@ -66,5 +70,13 @@ export function renderFor(slug: string, reader: Reader): { slug: string; title: 
     if (b.notCompetitor && reader.competitor) return [];
     return [b.text];
   });
-  return { slug: doc.slug, title: doc.title, markdown: parts.join("\n\n") };
+  return { slug: doc.slug, kind: doc.kind, title: doc.title, markdown: parts.join("\n\n") };
+}
+
+/** PDF bytes for this reader, or null if not allowed. */
+export function pdfFor(slug: string, reader: Reader): Uint8Array | null {
+  const doc = DOCS.find((d) => d.slug === slug && d.kind === "pdf");
+  if (!doc || !PDF_FILES[slug]) return null;
+  if (!reader.isAdmin && !reader.docs.includes(slug)) return null;
+  return Uint8Array.from(atob(PDF_FILES[slug]), (c) => c.charCodeAt(0));
 }
