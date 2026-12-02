@@ -301,20 +301,40 @@ export function OnboardingPage() {
           )}
         </Step>
 
-        <Step n={5} title="Request sandbox lender" done={!!submitted} active={ready && !submitted}>
+        <Step n={5} title="Submit for MeridianLink approval" done={!!submitted} active={ready && !submitted}>
           <div className="space-y-3">
-            <div className="rounded-md border bg-muted/40 p-3">
-              <div className="text-xs uppercase tracking-wider text-muted-foreground">Your sandbox lender</div>
-              <div className="mt-1 font-mono font-medium">{lenderIdFor(form.partnerName)}</div>
-              <div className="text-muted-foreground">
-                {(form.partnerName.trim() || "Your company") + " Sandbox Lender"} · created on approval from the{" "}
-                <b>{me?.categories.find((c) => c.id === form.category)?.sandboxTemplate ?? "integration type's"}</b> template
+            <div className="divide-y rounded-md border">
+              <div className="flex flex-wrap items-start justify-between gap-3 p-3">
+                <div>
+                  <div className="font-medium">Sandbox lender</div>
+                  <div className="font-mono">{lenderIdFor(form.partnerName)}</div>
+                  <div className="text-muted-foreground">
+                    Created on approval from the{" "}
+                    <b>{me?.categories.find((c) => c.id === form.category)?.sandboxTemplate ?? "integration type's"}</b> template.
+                  </div>
+                </div>
+                <div className="text-right">
+                  <Pill tone="green">Included</Pill>
+                  <div className="mt-1 max-w-56 text-xs text-muted-foreground">Your API key works on this lender.</div>
+                </div>
               </div>
+              <fieldset className="flex flex-wrap items-start justify-between gap-3 p-3">
+                <div>
+                  <legend className="font-medium">Lender UI access</legend>
+                  <div className="text-muted-foreground">
+                    A single sign-on login to MeridianLink's lender screens, for this lender only.
+                  </div>
+                </div>
+                <div className="flex gap-4">
+                  <label className="flex items-center gap-1">
+                    <input type="radio" name="ui-access" checked={form.uiAccess} onChange={() => set({ uiAccess: true })} /> Yes
+                  </label>
+                  <label className="flex items-center gap-1">
+                    <input type="radio" name="ui-access" checked={!form.uiAccess} onChange={() => set({ uiAccess: false })} /> No
+                  </label>
+                </div>
+              </fieldset>
             </div>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={form.uiAccess} onChange={(e) => set({ uiAccess: e.target.checked })} />
-              Also request lender UI access: a single sign-on login to MeridianLink's lender screens, limited to your own sandbox lender
-            </label>
             {error && <div className="text-sm text-red-600">{error}</div>}
             <Button disabled={!ready || submitting || !!previewing} onClick={submit}>
               {submitting ? "Submitting…" : "Submit for MeridianLink approval"}
