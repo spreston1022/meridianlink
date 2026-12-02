@@ -202,6 +202,7 @@ export const FULL_SPEC: any = {
           "policies": {
             "inbound": [
               "partner-api-key-auth",
+              "request-audit",
               "partner-entitlements",
               "tier-rate-limit",
               "xsd-request-validation"
@@ -411,6 +412,7 @@ export const FULL_SPEC: any = {
           "policies": {
             "inbound": [
               "partner-api-key-auth",
+              "request-audit",
               "partner-entitlements",
               "tier-rate-limit"
             ],
@@ -607,6 +609,7 @@ export const FULL_SPEC: any = {
           "policies": {
             "inbound": [
               "partner-api-key-auth",
+              "request-audit",
               "partner-entitlements",
               "tier-rate-limit"
             ],
@@ -800,6 +803,7 @@ export const FULL_SPEC: any = {
           "policies": {
             "inbound": [
               "partner-api-key-auth",
+              "request-audit",
               "partner-entitlements",
               "tier-rate-limit",
               "xsd-request-validation"
@@ -1006,6 +1010,7 @@ export const FULL_SPEC: any = {
           "policies": {
             "inbound": [
               "partner-api-key-auth",
+              "request-audit",
               "partner-entitlements",
               "tier-rate-limit",
               "xsd-request-validation"
@@ -1207,6 +1212,7 @@ export const FULL_SPEC: any = {
           "policies": {
             "inbound": [
               "partner-api-key-auth",
+              "request-audit",
               "partner-entitlements",
               "tier-rate-limit"
             ],
