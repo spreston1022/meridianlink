@@ -4,7 +4,6 @@ import { ApprovalsPage } from "./src/ApprovalsPage";
 import { SchemaPublishingPage } from "./src/SchemaPublishingPage";
 import { HomePage } from "./src/HomePage";
 import { OnboardingPage } from "./src/OnboardingPage";
-import { SandboxLendersPage } from "./src/SandboxLendersPage";
 import { PartnerContextLoader } from "./src/partner-context";
 import { ApiReferencePage } from "./src/ApiReferencePage";
 import { KnowledgeBasePage } from "./src/KnowledgeBasePage";
@@ -91,8 +90,7 @@ const config: ZudokuConfig = {
       label: "Get Started",
       items: [
         { type: "custom-page", path: "/", label: "Partner journey", icon: "map", element: <HomePage /> },
-        { type: "custom-page", path: "/onboarding", label: "Onboarding", icon: "clipboard-check", element: <OnboardingPage /> },
-        { type: "custom-page", path: "/sandbox", label: "Sandbox lenders", icon: "building-2", element: <SandboxLendersPage />, display: "auth" },
+        { type: "custom-page", path: "/onboarding", label: "Onboarding & access", icon: "clipboard-check", element: <OnboardingPage /> },
         {
           type: "category",
           label: "Technical training",
@@ -161,7 +159,6 @@ const config: ZudokuConfig = {
 
   protectedRoutes: {
     "/onboarding": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
-    "/sandbox": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/training/*": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/validation/*": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/api/*": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
