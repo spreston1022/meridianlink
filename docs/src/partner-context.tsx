@@ -189,8 +189,21 @@ const setSigner = (s: Signer) => {
  * itself waits on the spec, so a React component would mount too late).
  */
 export const specSignerPlugin = {
-  initialize: (context: { signRequest: Signer }) => {
-    setSigner((req) => context.signRequest(req));
+  initialize: (context: {
+    signRequest: Signer;
+    getAuthState: () => { isPending: boolean; isAuthenticated: boolean };
+  }) => {
+    setSigner(async (req) => {
+      // On page load the IdP session is still being restored; wait for it.
+      // For a signed-out viewer this times out and the request goes unsigned.
+      const deadline = Date.now() + 5000;
+      while (Date.now() < deadline) {
+        const st = context.getAuthState();
+        if (!st.isPending && st.isAuthenticated) break;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      return context.getAuthState().isAuthenticated ? context.signRequest(req) : req;
+    });
   },
 };
 
