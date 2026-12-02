@@ -14,6 +14,7 @@ import {
 } from "@zuplo/runtime";
 import { CATEGORIES, OPERATIONS } from "./generated/catalog";
 import { audit } from "./audit";
+import { specFor } from "./spec-filter";
 import {
   createMembership,
   getMembership,
@@ -58,12 +59,30 @@ const json = (data: unknown, status = 200) =>
     headers: { "content-type": "application/json" },
   });
 
+/** Operations a partner can ever be granted (internal ones are excluded). */
+const PARTNER_OPS = Object.entries(OPERATIONS)
+  .filter(([, r]) => r.categories.length > 0)
+  .map(([id]) => id);
+
+const categoryOps = (category: string) =>
+  Object.entries(OPERATIONS)
+    .filter(([, r]) => (r.categories as readonly string[]).includes(category))
+    .map(([id]) => id);
+
+const list = (s?: string) => (s || "").split(",").filter(Boolean);
+
+/** Keep only real, partner-facing operation IDs. */
+const cleanOps = (ops: unknown): string[] =>
+  Array.isArray(ops) ? [...new Set(ops.map(String))].filter((o) => PARTNER_OPS.includes(o)) : [];
+
+/** What the gateway enforces for this partner (see modules/entitlements.ts). */
+const approvedOps = (md: PartnerMetadata) =>
+  list(md.operations).length ? list(md.operations) : categoryOps(md.category);
+
 function view(m: Membership, includeHistory = false) {
   const md = m.metadata;
   const category = CATEGORIES.find((c) => c.id === md.category);
-  const entitledOps = Object.entries(OPERATIONS)
-    .filter(([, r]) => r.categories.includes(md.category))
-    .map(([id]) => id);
+  const entitledOps = approvedOps(md);
   return {
     id: m.id,
     partnerName: md.partnerName,
@@ -120,6 +139,7 @@ export async function createAccessRequest(request: ZuploRequest, context: ZuploC
   if (!b.ndaAccepted) return HttpProblems.badRequest(request, context, { detail: "The NDA must be accepted before requesting access." });
   if (!b.trainingCompleted) return HttpProblems.badRequest(request, context, { detail: "Complete the technical training before requesting access." });
   if (!b.partnerName || !b.businessCase) return HttpProblems.badRequest(request, context, { detail: "Partner name and business case are required." });
+  if (!cleanOps(b.apis).length) return HttpProblems.badRequest(request, context, { detail: "Pick at least one API." });
 
   const slug = String(b.partnerName).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
   const id = `${slug}-${category.id}-${crypto.randomUUID().slice(0, 6)}`;
@@ -136,7 +156,8 @@ export async function createAccessRequest(request: ZuploRequest, context: ZuploC
     environment: "sandbox",
     requestedBy: me.email,
     requestedAt: now,
-    apis: (b.apis ?? []).join(","),
+    apis: cleanOps(b.apis).join(","),
+    operations: "",
     whitelistUrls: (b.whitelistUrls ?? []).join(","),
     uiAccess: b.uiAccess ? "requested" : "none",
     ndaAcceptedAt: now,
@@ -200,13 +221,16 @@ export async function approveAccessRequest(request: ZuploRequest, context: Zuplo
   const tier: Tier = ["sandbox", "pilot", "production"].includes(b.tier) ? b.tier : "sandbox";
   const lender = provisionLenderFromTemplate(m);
   const now = new Date().toISOString();
+  const requested = list(m.metadata.apis);
+  const operations = b.operations !== undefined ? cleanOps(b.operations) : requested.length ? requested : categoryOps(m.metadata.category);
+  if (!operations.length) return HttpProblems.badRequest(request, context, { detail: "Approve at least one API." });
   const uiAccess = m.metadata.uiAccess === "requested" ? (b.approveUi === false ? "denied" : "approved") : m.metadata.uiAccess;
 
   let history = withHistory(m, {
     at: now,
     actor: me.email,
     action: "approved",
-    detail: `tier=${tier}; lender ${lender.lenderId} provisioned from template "${lender.template}"${uiAccess === "approved" ? "; UI access limited to own lender" : ""}`,
+    detail: `tier=${tier}; APIs: ${operations.join(", ")}; lender ${lender.lenderId} provisioned from template "${lender.template}"${uiAccess === "approved" ? "; UI access limited to own lender" : ""}`,
   });
   const updated = await updateMembership(
     m.id,
@@ -218,6 +242,7 @@ export async function approveAccessRequest(request: ZuploRequest, context: Zuplo
       lenderName: lender.lenderName,
       environment: tier === "production" ? "production" : "sandbox",
       uiAccess,
+      operations: operations.join(","),
       history,
     },
     `${m.metadata.partnerName}: ${CATEGORIES.find((c) => c.id === m.metadata.category)?.name} · ${lender.lenderId} (${tier})`,
@@ -243,6 +268,18 @@ export async function updateTier(request: ZuploRequest, context: ZuploContext) {
   if (typeof b.competitor === "boolean" && String(b.competitor) !== m.metadata.competitor) {
     patch.competitor = b.competitor ? "true" : "false";
     changes.push(`competitor=${b.competitor}`);
+  }
+  if (b.operations !== undefined) {
+    const next = cleanOps(b.operations);
+    if (!next.length) return HttpProblems.badRequest(request, context, { detail: "Keep at least one API, or revoke access instead." });
+    const current = approvedOps(m.metadata);
+    const added = next.filter((o) => !current.includes(o));
+    const removed = current.filter((o) => !next.includes(o));
+    if (added.length || removed.length) {
+      patch.operations = next.join(",");
+      if (added.length) changes.push(`APIs granted: ${added.join(", ")}`);
+      if (removed.length) changes.push(`APIs removed: ${removed.join(", ")}`);
+    }
   }
   if (b.status === "revoked") {
     patch.status = "revoked";
@@ -286,4 +323,47 @@ export async function getMyKeys(request: ZuploRequest, context: ZuploContext) {
     })),
   );
   return json({ data });
+}
+
+// ---------------------------------------------------------------------------
+// GET /portal/openapi.json: the API reference, trimmed to what this user may call
+// ---------------------------------------------------------------------------
+export async function getMySpec(request: ZuploRequest, context: ZuploContext) {
+  const me = await identify(request);
+  const serverUrl = new URL(request.url).origin;
+  let operations: string[];
+  let loanType: string | undefined;
+  let description: string;
+
+  // Staff see everything, including internal operations. When staff use
+  // "preview as", the portal sends the persona's operations so they see
+  // exactly that partner's reference.
+  const preview = request.headers.get("x-ml-preview-operations");
+  if (me.isAdmin && preview !== null) {
+    operations = cleanOps(preview.split(","));
+    loanType = request.headers.get("x-ml-preview-loan-type") ?? undefined;
+    description = "Preview: the API reference exactly as this partner sees it.";
+  } else if (me.isAdmin) {
+    operations = Object.keys(OPERATIONS);
+    description = "Full catalog, including internal-only operations. Visible to MeridianLink staff only.";
+  } else {
+    const approved = me.email
+      ? (await listMemberships(me.email)).filter((m) => m.metadata.status === "approved")
+      : [];
+    operations = [...new Set(approved.flatMap((m) => approvedOps(m.metadata)))];
+    loanType = list(approved[0]?.metadata.loanTypes)[0];
+    description = operations.length
+      ? "The operations MeridianLink has approved for your account. Need another one? Request it from the Partner Portal."
+      : "No APIs are enabled for your account yet. Complete onboarding and MeridianLink will enable the APIs you're approved for.";
+  }
+
+  const spec = specFor(operations, { serverUrl, loanType, description });
+  return new Response(JSON.stringify(spec), {
+    headers: {
+      "content-type": "application/json",
+      // Per-user content: never cache in shared or browser caches.
+      "cache-control": "private, no-store",
+      vary: "authorization",
+    },
+  });
 }

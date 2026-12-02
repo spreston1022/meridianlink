@@ -17,10 +17,11 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useAuth, useZudoku } from "zudoku/hooks";
 import { useLocation, useNavigate } from "zudoku/router";
 
+const env = (k: string): string | undefined =>
+  (import.meta as any).env?.[k] ?? (typeof process !== "undefined" ? process.env?.[k] : undefined);
+
 export const GATEWAY_URL: string =
-  (import.meta.env.ZUPLO_PUBLIC_GATEWAY_URL as string | undefined) ??
-  (import.meta.env.ZUPLO_SERVER_URL as string | undefined) ??
-  "http://localhost:9000";
+  env("ZUPLO_PUBLIC_GATEWAY_URL") ?? env("ZUPLO_SERVER_URL") ?? "http://localhost:9000";
 
 export interface Membership {
   id: string;
@@ -71,6 +72,7 @@ export interface Effective {
   categories: string[]; // approved categories
   loanTypes: string[];
   competitor: boolean;
+  operations: string[]; // approved operationIds (what the gateway enforces)
   partnerName?: string;
 }
 
@@ -84,12 +86,13 @@ export interface Persona {
   categories: string[];
   loanTypes: string[];
   competitor: boolean;
+  operations: string[];
 }
 
 export const PERSONAS: Persona[] = [
-  { id: "acme", label: "Acme Auto Leads · Auto Lead Gen", partnerName: "Acme Auto Leads", categories: ["auto-lead-gen"], loanTypes: ["VL"], competitor: false },
-  { id: "silverstate", label: "Silver State Title · Real Estate Settlement", partnerName: "Silver State Title", categories: ["real-estate-settlement"], loanTypes: ["HE", "ML"], competitor: false },
-  { id: "safeguard", label: "SafeGuard Protection · Auto Insurance (competitor-flagged)", partnerName: "SafeGuard Protection", categories: ["auto-insurance-protection"], loanTypes: ["VL"], competitor: true },
+  { id: "acme", label: "Acme Auto Leads · Auto Lead Gen", partnerName: "Acme Auto Leads", categories: ["auto-lead-gen"], loanTypes: ["VL"], competitor: false, operations: ["submitVehicleApplication", "getApplicationStatus"] },
+  { id: "silverstate", label: "Silver State Title · Real Estate Settlement", partnerName: "Silver State Title", categories: ["real-estate-settlement"], loanTypes: ["HE", "ML"], competitor: false, operations: ["getApplicationStatus", "submitSettlement"] },
+  { id: "safeguard", label: "SafeGuard Protection · Auto Insurance (competitor-flagged)", partnerName: "SafeGuard Protection", categories: ["auto-insurance-protection"], loanTypes: ["VL"], competitor: true, operations: ["getCollateral", "addProtectionProducts"] },
 ];
 
 // ---------------------------------------------------------------------------
@@ -127,6 +130,8 @@ export const partnerStore = {
       /* ignore */
     }
     setState({ previewId: id });
+    // The API reference is fetched per viewer, so reload to fetch the persona's.
+    if (typeof window !== "undefined") window.location.reload();
   },
   reset: () => setState({ me: null, loading: false, error: undefined }),
 };
@@ -143,6 +148,7 @@ export function getEffective(): Effective {
       categories: persona.categories,
       loanTypes: persona.loanTypes,
       competitor: persona.competitor,
+      operations: persona.operations,
       partnerName: persona.partnerName,
     };
   }
@@ -154,7 +160,69 @@ export function getEffective(): Effective {
     categories: [...new Set(approved.map((m) => m.category))],
     loanTypes: [...new Set(approved.flatMap((m) => m.loanTypes))],
     competitor: approved.some((m) => m.competitor),
+    operations: [...new Set(approved.flatMap((m) => m.entitledOperations))],
     partnerName: approved[0]?.partnerName ?? me?.memberships[0]?.partnerName,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Per-viewer API reference
+// ---------------------------------------------------------------------------
+// The API reference is loaded from the gateway (GET /portal/openapi.json),
+// which trims it to the operations this viewer is approved for. Zudoku fetches
+// URL-based specs with a plain fetch(), so sign that one request with the
+// viewer's portal login here.
+export const SPEC_URL = `${GATEWAY_URL}/portal/openapi.json`;
+
+type Signer = (req: Request) => Promise<Request>;
+let signer: Signer | null = null;
+let signerReady: () => void = () => {};
+const signerPromise = new Promise<void>((resolve) => (signerReady = resolve));
+const setSigner = (s: Signer) => {
+  signer = s;
+  signerReady();
+};
+
+const isSpecRequest = (input: RequestInfo | URL) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  try {
+    return new URL(url, "http://localhost").pathname.endsWith("/portal/openapi.json");
+  } catch {
+    return false;
+  }
+};
+
+// Server-side (build-time prerender and SSR) there's no viewer, so render an
+// empty reference. This also keeps API details out of the static search index.
+if (typeof window === "undefined" && !(globalThis as any).__mlSpecFetch) {
+  (globalThis as any).__mlSpecFetch = true;
+  const originalFetch = globalThis.fetch.bind(globalThis);
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) =>
+    isSpecRequest(input)
+      ? new Response(
+          JSON.stringify({ openapi: "3.0.3", info: { title: "My APIs", version: "1.0.0", description: "Sign in to see the APIs enabled for your account." }, paths: {} }),
+          { headers: { "content-type": "application/json" } },
+        )
+      : originalFetch(input, init);
+}
+
+if (typeof window !== "undefined" && !(window as any).__mlSpecFetch) {
+  (window as any).__mlSpecFetch = true;
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (!isSpecRequest(input)) return originalFetch(input, init);
+
+    // Wait (briefly) for the login to be available.
+    await Promise.race([signerPromise, new Promise((r) => setTimeout(r, 8000))]);
+    // Always the runtime gateway URL (the config value is resolved at build time).
+    let req = new Request(SPEC_URL, { method: "GET", cache: "no-store" });
+    if (signer) req = await signer(req);
+    const persona = getEffective().previewing;
+    if (persona) {
+      req.headers.set("x-ml-preview-operations", persona.operations.join(","));
+      req.headers.set("x-ml-preview-loan-type", persona.loanTypes[0] ?? "VL");
+    }
+    return originalFetch(req);
   };
 }
 
@@ -190,6 +258,11 @@ export function PartnerContextLoader() {
   const navigate = useNavigate();
   const location = useLocation();
   const { me, loading, previewId } = usePartner();
+  const zudoku = useZudoku();
+
+  useEffect(() => {
+    if (auth.isAuthenticated) setSigner((r) => zudoku.signRequest(r));
+  }, [auth.isAuthenticated, zudoku]);
 
   const refresh = async () => {
     setState({ loading: true });
@@ -238,6 +311,10 @@ export const can = {
   seeLoanType: (lt: string) => {
     const e = getEffective();
     return e.isAdmin || e.loanTypes.includes(lt);
+  },
+  seeOperation: (operationId: string) => {
+    const e = getEffective();
+    return e.isAdmin || e.operations.includes(operationId);
   },
   seeCompetitorRestricted: () => {
     const e = getEffective();

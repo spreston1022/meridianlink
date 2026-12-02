@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 import { Button, Head } from "zudoku/components";
 import { Membership, usePartner, usePortalApi } from "./partner-context";
-import { fmt, Panel, Pill, statusTone } from "./ui";
+import { fmt, OP_LABELS, OpPicker, Panel, Pill, statusTone } from "./ui";
 
 const TIER_LIMITS: Record<string, string> = { sandbox: "30 req/min", pilot: "120 req/min", production: "600 req/min" };
 
@@ -17,6 +17,9 @@ function RequestRow({ r, onChange }: { r: Membership; onChange: () => void }) {
   const [tier, setTier] = useState(r.tier ?? "sandbox");
   const [competitor, setCompetitor] = useState(r.competitor);
   const [approveUi, setApproveUi] = useState(true);
+  const enabled = r.status === "approved" ? r.entitledOperations : [];
+  const [ops, setOps] = useState<string[]>(r.status === "approved" ? r.entitledOperations : r.apis);
+  const opsChanged = [...ops].sort().join() !== [...enabled].sort().join();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -60,11 +63,26 @@ function RequestRow({ r, onChange }: { r: Membership; onChange: () => void }) {
         </div>
         <div className="space-y-1">
           <div><span className="text-muted-foreground">APIs requested</span></div>
-          <div className="flex flex-wrap gap-1">{r.apis.map((a) => <Pill key={a}>{a}</Pill>)}</div>
+          <div className="flex flex-wrap gap-1">{r.apis.map((a) => <Pill key={a}>{OP_LABELS[a] ?? a}</Pill>)}</div>
+          {r.status === "approved" && (
+            <>
+              <div><span className="text-muted-foreground">APIs enabled</span></div>
+              <div className="flex flex-wrap gap-1">{enabled.map((a) => <Pill key={a} tone="green">{OP_LABELS[a] ?? a}</Pill>)}</div>
+            </>
+          )}
           {r.lenderId && <div><span className="text-muted-foreground">Lender</span> {r.lenderId} ({r.lenderName})</div>}
           {r.tier && <div><span className="text-muted-foreground">Tier</span> {r.tier} · {TIER_LIMITS[r.tier]}</div>}
         </div>
       </div>
+
+      {(r.status === "pending" || r.status === "approved") && (
+        <div className="mt-4 border-t pt-4 text-sm">
+          <div className="mb-2 font-medium">
+            APIs to enable <span className="font-normal text-muted-foreground">· enforced by the gateway and used to build this partner's API reference</span>
+          </div>
+          <OpPicker value={ops} onChange={setOps} highlight={r.apis} highlightLabel="requested" disabled={busy} />
+        </div>
+      )}
 
       <div className="mt-4 flex flex-wrap items-center gap-3 border-t pt-4 text-sm">
         <label className="flex items-center gap-1">
@@ -85,7 +103,7 @@ function RequestRow({ r, onChange }: { r: Membership; onChange: () => void }) {
         {r.status === "pending" && (
           <>
             <Button variant="outline" disabled={busy} onClick={() => act("/reject", "POST", { reason: "Not a fit at this time" })}>Reject</Button>
-            <Button disabled={busy} onClick={() => act("/approve", "POST", { tier, competitor, approveUi })}>
+            <Button disabled={busy || ops.length === 0} onClick={() => act("/approve", "POST", { tier, competitor, approveUi, operations: ops })}>
               Approve &amp; provision sandbox
             </Button>
           </>
@@ -93,7 +111,10 @@ function RequestRow({ r, onChange }: { r: Membership; onChange: () => void }) {
         {r.status === "approved" && (
           <>
             <Button variant="outline" disabled={busy} onClick={() => act("", "PATCH", { status: "revoked" })}>Revoke</Button>
-            <Button disabled={busy || (tier === r.tier && competitor === r.competitor)} onClick={() => act("", "PATCH", { tier, competitor })}>
+            <Button
+              disabled={busy || ops.length === 0 || (tier === r.tier && competitor === r.competitor && !opsChanged)}
+              onClick={() => act("", "PATCH", { tier, competitor, operations: ops })}
+            >
               Save entitlement change
             </Button>
           </>
@@ -162,7 +183,9 @@ export function ApprovalsPage() {
       {!data && !error && <div className="text-muted-foreground">Loading…</div>}
       {data && rows.length === 0 && <div className="rounded-md border p-8 text-center text-muted-foreground">No {filter} requests.</div>}
       <div className="space-y-4">
-        {rows.map((r) => <RequestRow key={r.id + r.status + (r.tier ?? "")} r={r} onChange={load} />)}
+        {rows.map((r) => (
+          <RequestRow key={r.id + r.status + (r.tier ?? "") + r.entitledOperations.join()} r={r} onChange={load} />
+        ))}
       </div>
       {data && (
         <p className="mt-6 text-xs text-muted-foreground">Registry backend: {data.registry}</p>

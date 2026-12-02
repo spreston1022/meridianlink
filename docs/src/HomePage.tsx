@@ -49,13 +49,13 @@ export function HomePage() {
           ) : effective.isAdmin ? (
             <>
               <Button asChild><Link to="/admin/approvals">Review access requests</Link></Button>
-              <Button variant="outline" asChild><Link to="/api-all">Full API catalog</Link></Button>
+              <Button variant="outline" asChild><Link to="/reference">Full API catalog</Link></Button>
             </>
           ) : (
             <>
               <Button asChild><Link to="/onboarding">{m ? "View my access" : "Start onboarding"}</Link></Button>
               {effective.categories[0] && (
-                <Button variant="outline" asChild><Link to={`/api-${effective.categories[0]}`}>My API reference</Link></Button>
+                <Button variant="outline" asChild><Link to="/reference">My API reference</Link></Button>
               )}
             </>
           )}
@@ -85,7 +85,7 @@ export function HomePage() {
               </div>
               <p className="text-sm text-muted-foreground">{s.body}</p>
               {s.to && auth.isAuthenticated && (
-                <Link className="mt-2 inline-block text-sm text-primary underline" to={s.to === "/api" && effective.categories[0] ? `/api-${effective.categories[0]}` : s.to}>
+                <Link className="mt-2 inline-block text-sm text-primary underline" to={s.to === "/api" ? "/reference" : s.to}>
                   Open →
                 </Link>
               )}
