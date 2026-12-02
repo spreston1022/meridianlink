@@ -330,24 +330,7 @@ export function ApiReferencePage() {
       )}
 
       {ops.length > 0 && (
-        <div className="grid gap-8 lg:grid-cols-[220px_1fr]">
-          <nav className="text-sm lg:sticky lg:top-24 lg:self-start">
-            {groups.map(([tag, list]) => (
-              <div key={tag} className="mb-4">
-                <div className="mb-1 font-semibold">{tag}</div>
-                <ul className="space-y-1">
-                  {list.map((op) => (
-                    <li key={op.operationId}>
-                      <a className="flex items-center gap-2 text-muted-foreground hover:text-foreground" href={`#${op.operationId}`}>
-                        <Method m={op.method} />
-                        <span className="truncate">{op.summary ?? op.operationId}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </nav>
+        <div className="grid gap-8 xl:grid-cols-[1fr_200px]">
           <div className="min-w-0 space-y-6">
             {groups.map(([tag, list]) => (
               <div key={tag} className="space-y-4">
@@ -358,6 +341,24 @@ export function ApiReferencePage() {
               </div>
             ))}
           </div>
+          {/* "On this page", like Zudoku's docs pages: keeps one sidebar on the left. */}
+          <nav aria-label="On this page" className="hidden text-xs xl:sticky xl:top-24 xl:block xl:self-start">
+            <div className="mb-2 font-medium text-muted-foreground">On this page</div>
+            {groups.map(([tag, list]) => (
+              <div key={tag} className="mb-3">
+                <div className="mb-1 font-semibold">{tag}</div>
+                <ul className="space-y-1 border-l pl-2">
+                  {list.map((op) => (
+                    <li key={op.operationId}>
+                      <a className="block truncate text-muted-foreground hover:text-foreground" href={`#${op.operationId}`}>
+                        {op.summary ?? op.operationId}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
         </div>
       )}
     </div>
