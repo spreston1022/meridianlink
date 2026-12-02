@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MeridianLink Consumer API",
-    "version": "1.2",
+    "version": "1.3",
     "description": "XML APIs for submitting and servicing consumer loan applications. Generated from the Consumer service XSD and sample payloads."
   },
   "servers": [
@@ -32,7 +32,7 @@
       "post": {
         "operationId": "submitVehicleApplication",
         "summary": "Submit vehicle loan application",
-        "description": "Submit a vehicle loan lead/application to a lender.\n\n**Integration categories:** Auto Lead Gen\n**Loan types:** VL\n\n_Generated from `consumer-api.xsd` v1.2 · request root `VehicleLoanApplicationRequest` · response root `ApplicationSubmitResponse`._",
+        "description": "Submit a vehicle loan lead/application to a lender.\n\n**Integration categories:** Auto Lead Gen\n**Loan types:** VL\n\n_Generated from `consumer-api.xsd` v1.3 · request root `VehicleLoanApplicationRequest` · response root `ApplicationSubmitResponse`._",
         "tags": [
           "Applications"
         ],
@@ -53,9 +53,9 @@
             "required": false,
             "schema": {
               "type": "string",
-              "example": "1.2"
+              "example": "1.3"
             },
-            "description": "Schema version your integration was built against. Current version is 1.2; mismatches are flagged in the response."
+            "description": "Schema version your integration was built against. Current version is 1.3; mismatches are flagged in the response."
           }
         ],
         "x-ml-categories": [
@@ -227,7 +227,7 @@
       "get": {
         "operationId": "getApplicationStatus",
         "summary": "Get application status",
-        "description": "\n\n**Integration categories:** Auto Lead Gen, Real Estate Settlement Services, Auto Insurance and Protection\n**Loan types:** VL, HE, ML\n\n_Generated from `consumer-api.xsd` v1.2 · response root `ApplicationStatusResponse`._",
+        "description": "\n\n**Integration categories:** Auto Lead Gen, Real Estate Settlement Services, Auto Insurance and Protection\n**Loan types:** VL, HE, ML\n\n_Generated from `consumer-api.xsd` v1.3 · response root `ApplicationStatusResponse`._",
         "tags": [
           "Applications"
         ],
@@ -258,9 +258,9 @@
             "required": false,
             "schema": {
               "type": "string",
-              "example": "1.2"
+              "example": "1.3"
             },
-            "description": "Schema version your integration was built against. Current version is 1.2; mismatches are flagged in the response."
+            "description": "Schema version your integration was built against. Current version is 1.3; mismatches are flagged in the response."
           }
         ],
         "x-ml-categories": [
@@ -424,7 +424,7 @@
       "get": {
         "operationId": "getCollateral",
         "summary": "Get collateral details",
-        "description": "\n\n**Integration categories:** Real Estate Settlement Services, Auto Insurance and Protection\n**Loan types:** HE, ML, VL\n\n_Generated from `consumer-api.xsd` v1.2 · response root `CollateralResponse`._",
+        "description": "\n\n**Integration categories:** Real Estate Settlement Services, Auto Insurance and Protection\n**Loan types:** HE, ML, VL\n\n_Generated from `consumer-api.xsd` v1.3 · response root `CollateralResponse`._",
         "tags": [
           "Collateral"
         ],
@@ -455,9 +455,9 @@
             "required": false,
             "schema": {
               "type": "string",
-              "example": "1.2"
+              "example": "1.3"
             },
-            "description": "Schema version your integration was built against. Current version is 1.2; mismatches are flagged in the response."
+            "description": "Schema version your integration was built against. Current version is 1.3; mismatches are flagged in the response."
           }
         ],
         "x-ml-categories": [
@@ -620,7 +620,7 @@
       "post": {
         "operationId": "addProtectionProducts",
         "summary": "Add protection products",
-        "description": "Attach GAP, service contract, or credit life products to an application.\n\n**Integration categories:** Auto Insurance and Protection\n**Loan types:** VL\n\n_Generated from `consumer-api.xsd` v1.2 · request root `ProtectionProductsRequest` · response root `ProtectionProductsResponse`._",
+        "description": "Attach GAP, service contract, or credit life products to an application.\n\n**Integration categories:** Auto Insurance and Protection\n**Loan types:** VL\n\n_Generated from `consumer-api.xsd` v1.3 · request root `ProtectionProductsRequest` · response root `ProtectionProductsResponse`._",
         "tags": [
           "Protection Products"
         ],
@@ -651,9 +651,9 @@
             "required": false,
             "schema": {
               "type": "string",
-              "example": "1.2"
+              "example": "1.3"
             },
-            "description": "Schema version your integration was built against. Current version is 1.2; mismatches are flagged in the response."
+            "description": "Schema version your integration was built against. Current version is 1.3; mismatches are flagged in the response."
           }
         ],
         "x-ml-categories": [
@@ -825,7 +825,7 @@
       "post": {
         "operationId": "submitSettlement",
         "summary": "Submit settlement details",
-        "description": "Submit closing / settlement details for a real-estate secured loan.\n\n**Integration categories:** Real Estate Settlement Services\n**Loan types:** HE, ML\n\n_Generated from `consumer-api.xsd` v1.2 · request root `SettlementRequest` · response root `SettlementResponse`._",
+        "description": "Submit closing / settlement details for a real-estate secured loan.\n\n**Integration categories:** Real Estate Settlement Services\n**Loan types:** HE, ML\n\n_Generated from `consumer-api.xsd` v1.3 · request root `SettlementRequest` · response root `SettlementResponse`._",
         "tags": [
           "Settlement"
         ],
@@ -856,9 +856,9 @@
             "required": false,
             "schema": {
               "type": "string",
-              "example": "1.2"
+              "example": "1.3"
             },
-            "description": "Schema version your integration was built against. Current version is 1.2; mismatches are flagged in the response."
+            "description": "Schema version your integration was built against. Current version is 1.3; mismatches are flagged in the response."
           }
         ],
         "x-ml-categories": [
@@ -1031,7 +1031,7 @@
       "get": {
         "operationId": "getCreditDecision",
         "summary": "Get credit decision (internal)",
-        "description": "Internal underwriting decision. Not exposed to any partner category.\n\n**Integration categories:** _none: internal only. Calls from any partner are blocked and alerted._\n\n\n_Generated from `consumer-api.xsd` v1.2 · response root `CreditDecisionResponse`._",
+        "description": "Internal underwriting decision. Not exposed to any partner category.\n\n**Integration categories:** _none: internal only. Calls from any partner are blocked and alerted._\n\n\n_Generated from `consumer-api.xsd` v1.3 · response root `CreditDecisionResponse`._",
         "tags": [
           "Underwriting"
         ],
@@ -1062,9 +1062,9 @@
             "required": false,
             "schema": {
               "type": "string",
-              "example": "1.2"
+              "example": "1.3"
             },
-            "description": "Schema version your integration was built against. Current version is 1.2; mismatches are flagged in the response."
+            "description": "Schema version your integration was built against. Current version is 1.3; mismatches are flagged in the response."
           }
         ],
         "x-ml-categories": [],
@@ -1212,6 +1212,211 @@
             "outbound": [
               "loan-type-guard"
             ]
+          }
+        }
+      }
+    },
+    "/consumer/v1/lenders/{lenderId}/applications/{applicationId}/refinance-offers": {
+      "post": {
+        "operationId": "getRefinanceOffers",
+        "summary": "Get refinance offers",
+        "description": "Ask the lender for refinance offers on an existing vehicle loan application.\n\n**Integration categories:** Auto Lead Gen\n**Loan types:** VL\n\n_Generated from `consumer-api.xsd` v1.3 · request root `RefinanceOfferRequest` · response root `RefinanceOfferResponse`._",
+        "tags": [
+          "Applications"
+        ],
+        "parameters": [
+          {
+            "name": "lenderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "LND-ACME-SANDBOX",
+            "description": "Lender identifier. Must match the lender your API key was provisioned for. Calls for any other lender are rejected."
+          },
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "APP-VL-20261201-0042",
+            "description": "Application identifier returned when the application was submitted."
+          },
+          {
+            "name": "X-ML-Schema-Version",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "1.3"
+            },
+            "description": "Schema version your integration was built against. Current version is 1.3; mismatches are flagged in the response."
+          }
+        ],
+        "x-ml-categories": [
+          "auto-lead-gen"
+        ],
+        "x-ml-loan-types": [
+          "VL"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get refinance offers response",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefinanceOfferResponse"
+                },
+                "example": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<RefinanceOfferResponse xmlns=\"urn:meridianlink:consumer:v1\">\n  <ApplicationId>{applicationId}</ApplicationId>\n  <LoanType>VL</LoanType>\n  <Offer>\n    <Rate>6.24</Rate>\n    <TermMonths>60</TermMonths>\n    <MonthlyPayment>417.18</MonthlyPayment>\n  </Offer>\n  <Offer>\n    <Rate>6.74</Rate>\n    <TermMonths>48</TermMonths>\n    <MonthlyPayment>510.62</MonthlyPayment>\n  </Offer>\n</RefinanceOfferResponse>"
+              }
+            }
+          },
+          "400": {
+            "description": "Request failed XSD validation",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Endpoint, lender or loan type is outside your entitlements",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit for your access tier exceeded",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "x-zuplo-route": {
+          "label": "Get refinance offers",
+          "corsPolicy": "anything-goes",
+          "handler": {
+            "export": "default",
+            "module": "$import(./modules/mock-consumer-api)",
+            "options": {}
+          },
+          "policies": {
+            "inbound": [
+              "partner-api-key-auth",
+              "partner-entitlements",
+              "tier-rate-limit",
+              "xsd-request-validation"
+            ],
+            "outbound": [
+              "loan-type-guard"
+            ]
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/xml": {
+              "schema": {
+                "$ref": "#/components/schemas/RefinanceOfferRequest"
+              },
+              "example": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<RefinanceOfferRequest xmlns=\"urn:meridianlink:consumer:v1\">\n  <ApplicationId>{applicationId}</ApplicationId>\n  <CurrentRate>8.49</CurrentRate>\n  <CurrentBalance>21450.00</CurrentBalance>\n  <TermMonths>60</TermMonths>\n</RefinanceOfferRequest>"
+            }
           }
         }
       }
@@ -1755,6 +1960,96 @@
           "namespace": "urn:meridianlink:consumer:v1"
         },
         "description": "Internal underwriting decision. Not exposed to any partner category."
+      },
+      "RefinanceOfferRequest": {
+        "type": "object",
+        "properties": {
+          "ApplicationId": {
+            "type": "string"
+          },
+          "CurrentRate": {
+            "type": "number"
+          },
+          "CurrentBalance": {
+            "type": "number"
+          },
+          "TermMonths": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "ApplicationId",
+          "CurrentRate",
+          "CurrentBalance"
+        ],
+        "xml": {
+          "name": "RefinanceOfferRequest",
+          "namespace": "urn:meridianlink:consumer:v1"
+        },
+        "description": "Ask the lender for refinance offers on an existing vehicle loan application."
+      },
+      "RefinanceOfferResponse": {
+        "type": "object",
+        "properties": {
+          "ApplicationId": {
+            "type": "string"
+          },
+          "LoanType": {
+            "type": "string",
+            "enum": [
+              "VL",
+              "HE",
+              "ML",
+              "DA"
+            ],
+            "x-enum-descriptions": {
+              "VL": "Vehicle Loan",
+              "HE": "Home Equity",
+              "ML": "Mortgage",
+              "DA": "Deposit Account"
+            },
+            "description": "Consumer loan / account type."
+          },
+          "Offer": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Rate": {
+                  "type": "number"
+                },
+                "TermMonths": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "MonthlyPayment": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "Rate",
+                "TermMonths",
+                "MonthlyPayment"
+              ],
+              "xml": {
+                "name": "Offer"
+              }
+            },
+            "xml": {
+              "wrapped": false
+            }
+          }
+        },
+        "required": [
+          "ApplicationId",
+          "LoanType",
+          "Offer"
+        ],
+        "xml": {
+          "name": "RefinanceOfferResponse",
+          "namespace": "urn:meridianlink:consumer:v1"
+        }
       }
     },
     "securitySchemes": {
