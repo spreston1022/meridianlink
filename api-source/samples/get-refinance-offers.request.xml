@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<RefinanceOfferRequest xmlns="urn:meridianlink:consumer:v1">
+  <ApplicationId>{applicationId}</ApplicationId>
+  <CurrentRate>8.49</CurrentRate>
+  <CurrentBalance>21450.00</CurrentBalance>
+  <TermMonths>60</TermMonths>
+</RefinanceOfferRequest>
