@@ -1,87 +1,133 @@
 /**
- * GET /portal/logs: the signed-in partner's recent API calls (R5 log viewer).
+ * Partner-facing gateway logs (R5 log viewer, R3 try-it).
  *
- * Every partner API route has Zuplo's Audit Logs policy right after API key
- * auth, so each call (including blocked ones) is recorded against the
- * partner's API key consumer. Our own policies add detail events on the same
- * request: why it was blocked, missing XSD elements, deprecation and version
- * warnings. This route reads both from the Audit Logs API and merges them.
+ * GET /portal/logs              the partner's recent calls (last 24h)
+ * GET /portal/logs/{requestId}  one call's gateway log lines
  *
- * Only partners with an approved access request can see logs, and only their
- * own. MeridianLink staff can pass ?partnerId= to view any partner's calls.
+ * Reads Zuplo's runtime request logs (the same logs as Observability > Logs)
+ * through the Developer API. Every partner call is tagged with
+ * "ml.partner:<consumer>" (modules/entitlements.ts) so it can be found, and
+ * each request's detail carries userSub, so ownership is checked before
+ * anything is returned. Partners only see lines with a partner prefix
+ * ([ok], [blocked], [invalid], [warning]); internal lines stay internal.
+ *
+ * Approved partners only, and only their own calls. Staff can pass
+ * ?partnerId= (list) or view any request.
  */
 import { environment, HttpProblems, ZuploContext, ZuploRequest } from "@zuplo/runtime";
+import { PARTNER_PREFIXES } from "./audit";
 import { getMembership, listMemberships } from "./registry";
 import { isStaff } from "./portal-api";
 
-interface AuditEvent {
-  id: string;
-  type: string;
-  time: string;
-  actorsub?: string;
-  requestid?: string;
-  httpmethod?: string;
-  httpurl?: string;
-  httpstatus?: number;
-  success?: boolean;
-  data?: Record<string, unknown>;
-}
+const DEV = "https://dev.zuplo.com/v1";
 
-async function eventsFor(actorSub: string, since: Date): Promise<AuditEvent[]> {
+function logsBase() {
   const apiKey = environment.ML_DEVELOPER_API_KEY;
-  const bucket = environment.ML_API_KEY_BUCKET;
-  if (!apiKey || !bucket) throw new Error("Call logs aren't set up: ML_DEVELOPER_API_KEY and ML_API_KEY_BUCKET are required.");
-  const url = new URL(`https://dev.zuplo.com/v1/audit-logs/${bucket}/events`);
-  url.searchParams.set("actorSub", actorSub);
-  url.searchParams.set("startDate", since.toISOString());
-  url.searchParams.set("endDate", new Date().toISOString());
-  url.searchParams.set("limit", "100");
-  const res = await fetch(url, { headers: { authorization: `Bearer ${apiKey}` } });
-  if (!res.ok) throw new Error(`Audit Logs API returned ${res.status}: ${(await res.text()).slice(0, 200)}`);
-  const body = (await res.json()) as { data?: AuditEvent[] };
-  return body.data ?? [];
+  const deployment = environment.ZUPLO_ENVIRONMENT_NAME;
+  if (!apiKey || !deployment) throw new Error("Gateway logs aren't set up: ML_DEVELOPER_API_KEY is required.");
+  return { apiKey, url: `${DEV}/deployments/${deployment}/logs/requests` };
 }
 
-export async function getMyLogs(request: ZuploRequest, context: ZuploContext) {
+async function devGet(url: string, apiKey: string) {
+  const res = await fetch(url, { headers: { authorization: `Bearer ${apiKey}` } });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Runtime logs API returned ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  return (await res.json()) as any;
+}
+
+/** The partners (API key consumers) the caller may see logs for. */
+async function allowedPartners(request: ZuploRequest, context: ZuploContext) {
   const me = await isStaff(request);
   const asked = new URL(request.url).searchParams.get("partnerId");
-
-  let partners: { id: string; name: string; lenderId: string }[];
   if (me.isAdmin && asked) {
     const m = await getMembership(asked);
-    if (!m) return HttpProblems.notFound(request, context);
-    partners = [{ id: m.id, name: m.metadata.partnerName, lenderId: m.metadata.lenderId }];
-  } else {
-    const approved = me.email
-      ? (await listMemberships(me.email)).filter((m) => m.metadata.status === "approved")
-      : [];
-    if (!approved.length) {
-      return HttpProblems.forbidden(request, context, {
-        detail: "API call logs are available once MeridianLink approves your access request.",
-      });
-    }
-    partners = approved.map((m) => ({ id: m.id, name: m.metadata.partnerName, lenderId: m.metadata.lenderId }));
+    return { me, partners: m ? [{ id: m.id, name: m.metadata.partnerName, lenderId: m.metadata.lenderId }] : [] };
   }
+  const approved = me.email
+    ? (await listMemberships(me.email)).filter((m) => m.metadata.status === "approved")
+    : [];
+  return { me, partners: approved.map((m) => ({ id: m.id, name: m.metadata.partnerName, lenderId: m.metadata.lenderId })) };
+}
 
-  const since = new Date(Date.now() - 7 * 24 * 3600 * 1000);
+const notApproved = (request: ZuploRequest, context: ZuploContext) =>
+  HttpProblems.forbidden(request, context, {
+    detail: "API call logs are available once MeridianLink approves your access request.",
+  });
+
+const partnerLines = (logs: any[]) =>
+  (logs ?? [])
+    .sort((a, b) => (a.atomicCounter ?? 0) - (b.atomicCounter ?? 0))
+    .map((l) => ({ time: l.timestamp, severity: l.severity, message: (l.messages ?? []).join(" ") }))
+    .filter((l) => PARTNER_PREFIXES.some((p) => l.message.startsWith(p)));
+
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "private, no-store" } });
+
+export async function getMyLogs(request: ZuploRequest, context: ZuploContext) {
+  const { me, partners } = await allowedPartners(request, context);
+  if (!partners.length) return me.isAdmin ? HttpProblems.notFound(request, context) : notApproved(request, context);
+
   try {
-    const all = (await Promise.all(partners.map(async (p) => (await eventsFor(p.id, since)).map((e) => ({ e, p }))))).flat();
-    // One row per request: the gateway's request event, plus our detail events.
-    const byRequest = new Map<string, any>();
-    for (const { e, p } of all) {
-      const key = e.requestid ?? e.id;
-      const row = byRequest.get(key) ?? { requestId: key, partner: p.name, lenderId: p.lenderId, notes: [] as any[] };
-      if (e.type.endsWith(".api.request")) {
-        Object.assign(row, { time: e.time, method: e.httpmethod, path: e.httpurl, status: e.httpstatus, success: e.success });
-      } else {
-        row.time ??= e.time;
-        row.notes.push({ kind: e.type.split(".").pop(), detail: String(e.data?.detail ?? ""), operationId: e.data?.operationId });
-      }
-      byRequest.set(key, row);
+    const { apiKey, url } = logsBase();
+    const end = new Date();
+    const start = new Date(end.getTime() - 24 * 3600 * 1000);
+    const lists = await Promise.all(
+      partners.map(async (p) => {
+        const u = new URL(url);
+        u.searchParams.set("startTime", start.toISOString());
+        u.searchParams.set("endTime", end.toISOString());
+        u.searchParams.set("search", `ml.partner:${p.id}`);
+        u.searchParams.set("limit", "50");
+        const body = await devGet(u.toString(), apiKey);
+        return (body?.data ?? []).map((r: any) => ({ ...r, partner: p.name, lenderId: p.lenderId }));
+      }),
+    );
+    const recent = lists
+      .flat()
+      .sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)))
+      .slice(0, 25);
+    // Pull each call's partner-visible log lines.
+    const calls = await Promise.all(
+      recent.map(async (r: any) => {
+        const detail = await devGet(`${url}/${r.requestId}`, apiKey).catch(() => null);
+        return {
+          requestId: r.requestId,
+          time: r.timestamp,
+          method: r.httpMethod,
+          path: detail?.request?.routePath ?? r.routePath,
+          status: r.httpStatus,
+          durationMs: r.durationMs,
+          partner: r.partner,
+          lenderId: r.lenderId,
+          lines: partnerLines(detail?.logs),
+        };
+      }),
+    );
+    return json({ calls, since: start.toISOString() });
+  } catch (e) {
+    context.log.error({ event: "ml.logs.query_failed", error: String(e) });
+    return HttpProblems.badGateway(request, context, { detail: String((e as Error).message ?? e) });
+  }
+}
+
+export async function getRequestLog(request: ZuploRequest, context: ZuploContext) {
+  const { me, partners } = await allowedPartners(request, context);
+  if (!me.isAdmin && !partners.length) return notApproved(request, context);
+  try {
+    const { apiKey, url } = logsBase();
+    const detail = await devGet(`${url}/${encodeURIComponent(request.params.requestId)}`, apiKey);
+    // Logs can take a few seconds to arrive; the console retries on 404.
+    if (!detail) return HttpProblems.notFound(request, context, { detail: "No logs for that request yet." });
+    const owner = detail.request?.userSub;
+    if (!me.isAdmin && !partners.some((p) => p.id === owner)) {
+      return HttpProblems.forbidden(request, context, { detail: "That request wasn't made with your API key." });
     }
-    const calls = [...byRequest.values()].sort((a, b) => String(b.time).localeCompare(String(a.time))).slice(0, 100);
-    return new Response(JSON.stringify({ calls, since: since.toISOString() }), {
-      headers: { "content-type": "application/json", "cache-control": "private, no-store" },
+    return json({
+      requestId: detail.request?.requestId,
+      time: detail.request?.timestamp,
+      status: detail.request?.httpStatus,
+      durationMs: detail.request?.durationMs,
+      lines: partnerLines(detail.logs),
     });
   } catch (e) {
     context.log.error({ event: "ml.logs.query_failed", error: String(e) });

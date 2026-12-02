@@ -7,7 +7,7 @@
  * to ALERT_WEBHOOK_URL (Slack / Teams / PagerDuty) and recorded on the
  * partner's record so they show up in the MeridianLink approvals console.
  */
-import { AuditLogInboundPolicy, environment, ZuploContext, ZuploRequest } from "@zuplo/runtime";
+import { environment, ZuploContext, ZuploRequest } from "@zuplo/runtime";
 import { appendHistory } from "./registry";
 
 export interface AuditPayload {
@@ -45,7 +45,7 @@ export function blockAndAlert(
     requestId: context.requestId,
   };
   context.log.warn(payload);
-  callNote(context, "blocked", detail, { reason });
+  callNote(context, "blocked", `${detail} (${reason})`);
 
   const webhook = environment.ALERT_WEBHOOK_URL;
   if (webhook) {
@@ -79,18 +79,18 @@ export function blockAndAlert(
 }
 
 /**
- * Detail shown to the partner on "My API calls", next to the gateway's
- * automatic per-request audit event (same request ID).
+ * A log line the partner can see in the portal's test console and on
+ * "My API calls". Only lines starting with one of these prefixes are shown to
+ * partners; everything else in the gateway logs stays internal.
  */
+export const PARTNER_PREFIXES = ["[ok]", "[blocked]", "[invalid]", "[warning]"] as const;
+
 export function callNote(
   context: ZuploContext,
-  kind: "blocked" | "invalid" | "warning",
+  kind: "ok" | "blocked" | "invalid" | "warning",
   detail: string,
-  extra: Record<string, unknown> = {},
 ) {
-  AuditLogInboundPolicy.log(context, {
-    type: `com.meridianlink.api.${kind}`,
-    success: kind === "warning",
-    data: { detail, operationId: context.route.raw()?.operationId, ...extra },
-  });
+  const line = `[${kind}] ${detail}`;
+  if (kind === "ok") context.log.info(line);
+  else context.log.warn(line);
 }

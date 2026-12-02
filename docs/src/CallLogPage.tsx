@@ -8,7 +8,7 @@ import { Button, Head, Spinner } from "zudoku/components";
 import { usePortalApi } from "./partner-context";
 import { Pill } from "./ui";
 
-type Note = { kind: "blocked" | "invalid" | "warning"; detail: string; operationId?: string };
+type Line = { time: string; severity: string; message: string };
 type Call = {
   requestId: string;
   time: string;
@@ -17,12 +17,17 @@ type Call = {
   status?: number;
   partner: string;
   lenderId: string;
-  notes: Note[];
+  durationMs?: number;
+  lines: Line[];
 };
 
 const statusTone = (s?: number) => (!s ? "neutral" : s < 300 ? "green" : s < 500 ? "amber" : "red");
-const NOTE_TONE: Record<string, "red" | "amber"> = { blocked: "red", invalid: "red", warning: "amber" };
-const NOTE_LABEL: Record<string, string> = { blocked: "Blocked", invalid: "Invalid XML", warning: "Warning" };
+const LINE_TONE: Record<string, string> = {
+  "[ok]": "text-emerald-700 dark:text-emerald-300",
+  "[blocked]": "text-red-600",
+  "[invalid]": "text-red-600",
+  "[warning]": "text-amber-600",
+};
 
 export function CallLogPage() {
   const api = usePortalApi();
@@ -62,8 +67,8 @@ export function CallLogPage() {
         <div>
           <h1 className="text-3xl">{partnerId ? "Partner API calls" : "My API calls"}</h1>
           <p className="max-w-3xl text-muted-foreground">
-            Your calls to the sandbox in the last 7 days, newest first, with what the gateway did: blocked calls show why, invalid XML
-            shows which elements were missing, and deprecated fields or old schema versions show a warning.
+            Your calls to the sandbox in the last 24 hours, newest first, with the gateway's log lines for each: whether it was
+            allowed or blocked and why, missing XML elements, and warnings for deprecated fields or old schema versions.
           </p>
         </div>
         <div className="flex items-center gap-3 text-sm">
@@ -84,7 +89,7 @@ export function CallLogPage() {
       )}
       {calls && calls.length === 0 && (
         <div className="rounded-md border p-8 text-center text-muted-foreground">
-          No calls yet. Use <em>Copy curl</em> on My APIs with your API key; calls appear here within a few seconds.
+          No calls yet. Use <em>Try it</em> on My APIs, or curl with your API key; calls appear here within a few seconds.
         </div>
       )}
       {calls && calls.length > 0 && (
@@ -111,19 +116,24 @@ export function CallLogPage() {
                       {c.partner} · {c.lenderId}
                     </div>
                   </td>
-                  <td className="px-3 py-2">{c.status ? <Pill tone={statusTone(c.status)}>{c.status}</Pill> : "-"}</td>
+                  <td className="whitespace-nowrap px-3 py-2">
+                    {c.status ? <Pill tone={statusTone(c.status)}>{c.status}</Pill> : "-"}
+                    {c.durationMs != null && <div className="mt-1 text-xs text-muted-foreground">{c.durationMs} ms</div>}
+                  </td>
                   <td className="px-3 py-2">
-                    {c.notes.length === 0 ? (
-                      <span className="text-muted-foreground">{c.status && c.status < 300 ? "OK" : ""}</span>
+                    {c.lines.length === 0 ? (
+                      <span className="text-muted-foreground">No gateway detail</span>
                     ) : (
-                      <ul className="space-y-1">
-                        {c.notes.map((n, i) => (
-                          <li key={i}>
-                            <Pill tone={NOTE_TONE[n.kind] ?? "neutral"}>{NOTE_LABEL[n.kind] ?? n.kind}</Pill>{" "}
-                            <span className="break-words">{n.detail}</span>
-                          </li>
-                        ))}
-                      </ul>
+                      <ol className="space-y-0.5 font-mono text-[11px]">
+                        {c.lines.map((l, i) => {
+                          const tag = Object.keys(LINE_TONE).find((t) => l.message.startsWith(t));
+                          return (
+                            <li key={i} className={`break-words ${tag ? LINE_TONE[tag] : ""}`}>
+                              {l.message}
+                            </li>
+                          );
+                        })}
+                      </ol>
                     )}
                     <div className="mt-1 font-mono text-[10px] text-muted-foreground">request {c.requestId.slice(0, 8)}</div>
                   </td>
