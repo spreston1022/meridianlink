@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { Button, Head, Link } from "zudoku/components";
 import { useAuth } from "zudoku/hooks";
 import { isTrainingComplete } from "./TrainingComplete";
-import { Membership, refreshPartner, usePartner, usePortalApi } from "./partner-context";
+import { Membership, previewPartnerId, refreshPartner, usePartner, usePortalApi } from "./partner-context";
 import { Field, fmt, inputCls, Panel, Pill, statusTone, OP_LABELS, categoryOps, OpPicker } from "./ui";
 
 const Step = ({ n, title, done, children }: { n: number; title: string; done: boolean; children?: React.ReactNode }) => (
@@ -88,7 +88,18 @@ const DRAFT_KEY = "ml-onboarding-draft";
 export function OnboardingPage() {
   const auth = useAuth();
   const api = usePortalApi();
-  const { me, effective } = usePartner();
+  const { me, effective, previewId } = usePartner();
+  // Staff previewing an approved partner see that partner's access, not their own.
+  const previewing = previewPartnerId(previewId);
+  const [previewMemberships, setPreviewMemberships] = useState<Membership[] | null>(null);
+  useEffect(() => {
+    setPreviewMemberships(null);
+    if (!previewing || previewing === "sample") return;
+    api<{ requests: Membership[] }>("/portal/access-requests")
+      .then((r) => setPreviewMemberships(r.requests.filter((m) => m.id === previewing)))
+      .catch(() => setPreviewMemberships([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewing]);
 
   const [training, setTraining] = useState(false);
   useEffect(() => setTraining(isTrainingComplete()), []);
@@ -148,7 +159,7 @@ export function OnboardingPage() {
     );
   }
 
-  const memberships = me?.memberships ?? [];
+  const memberships = previewing ? (previewing === "sample" ? [] : previewMemberships ?? []) : me?.memberships ?? [];
   const businessCaseDone = form.businessCase.trim().length > 0 && form.partnerName.trim().length > 0 && form.apis.length > 0;
   const ready = nda && signer.trim().length > 0 && businessCaseDone && training;
 
@@ -194,7 +205,8 @@ export function OnboardingPage() {
 
       {effective.previewing && (
         <div className="mb-6 rounded-md border border-amber-400 bg-amber-50 p-3 text-sm dark:bg-amber-950/30">
-          You're previewing as <b>{effective.previewing.partnerName}</b>. Docs and navigation reflect that partner. This page shows your own requests.
+          You're previewing as <b>{effective.previewing.partnerName}</b>. This page shows that partner's access
+          {previewing === "sample" ? " (sample personas have no requests on file)" : ""}. Submitting is turned off while previewing.
         </div>
       )}
 
@@ -279,7 +291,7 @@ export function OnboardingPage() {
               Also request lender UI access (limited to your own sandbox lender)
             </label>
             {error && <div className="text-sm text-red-600">{error}</div>}
-            <Button disabled={!ready || submitting} onClick={submit}>
+            <Button disabled={!ready || submitting || !!previewing} onClick={submit}>
               {submitting ? "Submitting…" : "Submit for MeridianLink approval"}
             </Button>
             {submitted && (
