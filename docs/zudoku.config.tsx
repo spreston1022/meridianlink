@@ -223,7 +223,15 @@ const config: ZudokuConfig = {
       const body = (await res.json()) as {
         data: { id: string; label: string; apiKeys: { id: string; key: string; description?: string; createdOn: string; expiresOn?: string }[] }[];
       };
-      return body.data.map((c) => ({ id: c.id, label: c.label, apiKeys: c.apiKeys, key: c.apiKeys[0] }));
+      // Staff previewing an approved partner only see that partner's key.
+      let preview: string | null = null;
+      try {
+        preview = localStorage.getItem("ml-preview-persona");
+      } catch {
+        /* storage unavailable */
+      }
+      const keys = preview?.startsWith("req:") ? body.data.filter((c) => c.id === preview!.slice(4)) : body.data;
+      return keys.map((c) => ({ id: c.id, label: c.label, apiKeys: c.apiKeys, key: c.apiKeys[0] }));
     },
     rollKey: undefined,
     deleteKey: undefined,

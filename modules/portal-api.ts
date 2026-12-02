@@ -226,8 +226,11 @@ export const SANDBOX_TEMPLATES: Record<string, string> = {
 
 /** "Template" lender provisioning per integration type (R4). Mocked for the POC. */
 function provisionLenderFromTemplate(m: Membership) {
-  const code = m.metadata.partnerName.toUpperCase().replace(/[^A-Z0-9]+/g, "").slice(0, 10);
-  const lenderId = `LND-${code}-SBX`;
+  // Company code plus a short code unique to this request, so similar
+  // company names never share a lender (lender scope is checked by ID).
+  const code = m.metadata.partnerName.toUpperCase().replace(/[^A-Z0-9]+/g, "").slice(0, 10) || "PARTNER";
+  const unique = m.id.slice(-4).toUpperCase();
+  const lenderId = `LND-${code}-${unique}-SBX`;
   return {
     lenderId,
     lenderName: m.metadata.lenderName || `${m.metadata.partnerName} Sandbox Lender`,
