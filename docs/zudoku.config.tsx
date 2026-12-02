@@ -1,6 +1,7 @@
 import "./brand.css";
 import type { ZudokuConfig } from "zudoku";
 import { ApprovalsPage } from "./src/ApprovalsPage";
+import { SchemaPublishingPage } from "./src/SchemaPublishingPage";
 import { HomePage } from "./src/HomePage";
 import { OnboardingPage } from "./src/OnboardingPage";
 import { PartnerContextLoader } from "./src/partner-context";
@@ -135,6 +136,13 @@ const config: ZudokuConfig = {
       path: "/admin/approvals",
       label: "Approvals",
       element: <ApprovalsPage />,
+      display: () => !!(globalThis as any).__mlCan?.admin(),
+    },
+    {
+      type: "custom-page",
+      path: "/admin/schema",
+      label: "Schema",
+      element: <SchemaPublishingPage />,
       display: () => !!(globalThis as any).__mlCan?.admin(),
     },
   ],

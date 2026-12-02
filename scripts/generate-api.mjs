@@ -15,7 +15,7 @@
  *
  * Run: npm run generate   (also runs in CI on every change to /schemas)
  */
-import { XMLParser } from "fast-xml-parser";
+import { diffXsd, docOf, flatten, isDeprecated, localName, parseXsd, text } from "./xsd-core.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,45 +30,9 @@ const manifest = JSON.parse(
 // XSD parsing
 // ---------------------------------------------------------------------------
 
-const ARRAY_TAGS = new Set([
-  "element",
-  "attribute",
-  "enumeration",
-  "complexType",
-  "simpleType",
-  "sequence",
-  "choice",
-  "all",
-]);
-
-const parser = new XMLParser({
-  ignoreAttributes: false,
-  attributeNamePrefix: "@_",
-  removeNSPrefix: true,
-  parseTagValue: false,
-  isArray: (name) => ARRAY_TAGS.has(name),
-});
-
 function loadXsd(file) {
-  const doc = parser.parse(fs.readFileSync(path.join(SCHEMAS, file), "utf8"));
-  const schema = doc.schema;
-  const named = (list) =>
-    Object.fromEntries((list ?? []).map((n) => [n["@_name"], n]));
-  return {
-    version: schema["@_version"],
-    namespace: schema["@_targetNamespace"],
-    simpleTypes: named(schema.simpleType),
-    complexTypes: named(schema.complexType),
-    elements: named(schema.element),
-  };
+  return parseXsd(fs.readFileSync(path.join(SCHEMAS, file), "utf8"));
 }
-
-const text = (v) =>
-  v == null ? undefined : typeof v === "object" ? v["#text"] : String(v);
-const docOf = (node) => text(node?.annotation?.documentation)?.trim();
-const isDeprecated = (node) =>
-  String(node?.annotation?.appinfo?.deprecated ?? "") === "true";
-const localName = (t) => (t ?? "").split(":").pop();
 
 const BUILTINS = {
   string: { type: "string" },
@@ -177,39 +141,6 @@ function buildComponents(xsd) {
 // ---------------------------------------------------------------------------
 // Flatten an XSD element tree -> path list (validation rules + diffing)
 // ---------------------------------------------------------------------------
-
-function flatten(xsd, rootName) {
-  const out = {};
-  const walk = (node, prefix, depth, ancestorsRequired) => {
-    if (depth > 8) return;
-    const ct = node.complexType?.[0] ?? xsd.complexTypes[localName(node["@_type"])];
-    if (!ct) return;
-    for (const a of ct.attribute ?? []) {
-      out[`${prefix}/@${a["@_name"]}`] = {
-        type: localName(a["@_type"]),
-        required: ancestorsRequired && a["@_use"] === "required",
-        deprecated: false,
-      };
-    }
-    for (const g of [...(ct.sequence ?? []), ...(ct.all ?? []), ...(ct.choice ?? [])]) {
-      for (const el of g.element ?? []) {
-        const p = `${prefix}/${el["@_name"]}`;
-        const req = ancestorsRequired && el["@_minOccurs"] !== "0";
-        const st = el.simpleType?.[0] ?? xsd.simpleTypes[localName(el["@_type"])];
-        out[p] = {
-          type: el["@_type"] ? localName(el["@_type"]) : el.complexType ? "(inline)" : "(inline enum)",
-          required: req,
-          repeating: el["@_maxOccurs"] === "unbounded",
-          deprecated: isDeprecated(el),
-          enum: st?.restriction?.enumeration?.map((e) => e["@_value"]),
-        };
-        walk(el, p, depth + 1, req);
-      }
-    }
-  };
-  walk(xsd.elements[rootName], rootName, 0, true);
-  return out;
-}
 
 // ---------------------------------------------------------------------------
 // Build OpenAPI
@@ -474,35 +405,17 @@ export const OPERATIONS: Record<string, OperationRule> = ${JSON.stringify(ops, n
 function buildDiff() {
   if (!manifest.previousXsd) return null;
   const prev = loadXsd(manifest.previousXsd);
-  const rows = [];
-  const roots = new Set([...Object.keys(xsd.elements), ...Object.keys(prev.elements)]);
-  for (const root of [...roots].sort()) {
-    if (!prev.elements[root]) {
-      rows.push(["Added", `\`${root}\``, "New root element"]);
-      continue;
-    }
-    if (!xsd.elements[root]) {
-      rows.push(["Removed", `\`${root}\``, "Root element removed"]);
-      continue;
-    }
-    const a = flatten(prev, root);
-    const b = flatten(xsd, root);
-    for (const p of Object.keys(b)) {
-      if (!a[p]) rows.push(["Added", `\`${p}\``, b[p].required ? "**Required**, breaking for existing callers" : "Optional"]);
-      else {
-        if (a[p].type !== b[p].type) rows.push(["Changed", `\`${p}\``, `Type \`${a[p].type}\` → \`${b[p].type}\``]);
-        const ae = (a[p].enum ?? []).join(","), be = (b[p].enum ?? []).join(",");
-        if (ae !== be) {
-          const added = (b[p].enum ?? []).filter((v) => !(a[p].enum ?? []).includes(v));
-          const removed = (a[p].enum ?? []).filter((v) => !(b[p].enum ?? []).includes(v));
-          rows.push(["Changed", `\`${p}\``, [added.length && `Enum values added: ${added.join(", ")}`, removed.length && `removed: ${removed.join(", ")}`].filter(Boolean).join("; ")]);
-        }
-        if (!a[p].deprecated && b[p].deprecated) rows.push(["Deprecated", `\`${p}\``, "Marked deprecated; the gateway now returns a deprecation warning when it's sent"]);
-        if (a[p].required !== b[p].required) rows.push(["Changed", `\`${p}\``, b[p].required ? "Now required" : "Now optional"]);
-      }
-    }
-    for (const p of Object.keys(a)) if (!b[p]) rows.push(["Removed", `\`${p}\``, "Removed, breaking"]);
-  }
+  const rows = diffXsd(prev, xsd).map((r) => [
+    r.kind,
+    `\`${r.path}\``,
+    r.kind === "Added" && r.breaking
+      ? "**Required**, breaking for existing callers"
+      : r.kind === "Removed"
+        ? `${r.detail}, breaking`
+        : r.breaking
+          ? `**${r.detail}**, breaking`
+          : r.detail,
+  ]);
   const badge = { Added: "🟢", Changed: "🟡", Deprecated: "🟠", Removed: "🔴" };
   return `---
 title: Schema changes ${prev.version} → ${xsd.version}
@@ -665,6 +578,28 @@ write(
 );
 write("modules/generated/catalog.ts", buildCatalog());
 write("modules/generated/docs.ts", buildDocs());
+// Current schema, manifest and samples, so the staff "Schema publishing" page
+// can check a proposed XSD against what's live.
+write(
+  "modules/generated/schema-source.ts",
+  `// AUTO-GENERATED by scripts/generate-api.mjs. Do not edit.
+export const SCHEMA_SOURCE = ${JSON.stringify(
+    {
+      xsdPath: `api-source/${manifest.xsd}`,
+      xsd: fs.readFileSync(path.join(SCHEMAS, manifest.xsd), "utf8"),
+      manifest,
+      samples: Object.fromEntries(
+        manifest.operations
+          .flatMap((o) => [o.request?.sample, o.response?.sample])
+          .filter(Boolean)
+          .map((p) => [p, fs.readFileSync(path.join(SCHEMAS, p), "utf8")]),
+      ),
+    },
+    null,
+    2,
+  )};
+`,
+);
 const diff = buildDiff();
 if (diff) write("docs/pages/validation/schema-changes.mdx", diff);
 console.log("Done.");

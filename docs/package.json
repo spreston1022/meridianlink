@@ -11,6 +11,7 @@
     "@mdx-js/react": "3.0.1",
     "@zudoku/plugin-graphql": "^0.0",
     "@zuplo/zudoku-plugin-monetization": "^0.2",
+    "fast-xml-parser": "4.5.0",
     "react": "^19",
     "react-dom": "^19",
     "zudoku": "^0.94"

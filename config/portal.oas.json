@@ -372,6 +372,64 @@
           }
         ]
       }
+    },
+    "/portal/schema": {
+      "get": {
+        "operationId": "getSchema",
+        "summary": "Live XSD, manifest and samples (staff)",
+        "description": "Live XSD, manifest and samples (staff).",
+        "tags": [
+          "Partner Portal"
+        ],
+        "x-zuplo-route": {
+          "label": "Live XSD, manifest and samples (staff)",
+          "corsPolicy": "anything-goes",
+          "handler": {
+            "export": "getSchema",
+            "module": "$import(./modules/schema-publish)",
+            "options": {}
+          },
+          "policies": {
+            "inbound": [
+              "portal-user-auth"
+            ]
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/portal/schema/publish": {
+      "post": {
+        "operationId": "publishSchema",
+        "summary": "Open a pull request with a new XSD (staff)",
+        "description": "Open a pull request with a new XSD (staff).",
+        "tags": [
+          "Partner Portal"
+        ],
+        "x-zuplo-route": {
+          "label": "Open a pull request with a new XSD (staff)",
+          "corsPolicy": "anything-goes",
+          "handler": {
+            "export": "publishSchema",
+            "module": "$import(./modules/schema-publish)",
+            "options": {}
+          },
+          "policies": {
+            "inbound": [
+              "portal-user-auth"
+            ]
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   }
 }

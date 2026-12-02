@@ -54,6 +54,9 @@ async function identify(request: ZuploRequest): Promise<Identity> {
   return { sub: u.sub, email, name: u.data.name as string | undefined, isAdmin };
 }
 
+/** Identity of the signed-in portal user, including whether they're MeridianLink staff. */
+export const isStaff = identify;
+
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
