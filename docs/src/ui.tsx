@@ -51,3 +51,49 @@ export const inputCls =
 
 export const fmt = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "-";
+
+/** Partner-facing operations (internal ones like getCreditDecision are never grantable). */
+export const OP_LABELS: Record<string, string> = {
+  submitVehicleApplication: "Submit vehicle loan application",
+  getApplicationStatus: "Get application status",
+  getCollateral: "Get collateral details",
+  addProtectionProducts: "Add protection products",
+  submitSettlement: "Submit settlement details",
+};
+export const PARTNER_OPS = Object.keys(OP_LABELS);
+
+/** Suggested starting set per category; partners and staff can change it. */
+export const CATEGORY_OPS: Record<string, string[]> = {
+  "auto-lead-gen": ["submitVehicleApplication", "getApplicationStatus"],
+  "real-estate-settlement": ["getApplicationStatus", "getCollateral", "submitSettlement"],
+  "auto-insurance-protection": ["getApplicationStatus", "getCollateral", "addProtectionProducts"],
+};
+
+export const OpPicker = ({
+  value,
+  onChange,
+  highlight = [],
+  highlightLabel,
+  disabled,
+}: {
+  value: string[];
+  onChange: (ops: string[]) => void;
+  highlight?: string[];
+  highlightLabel?: string;
+  disabled?: boolean;
+}) => (
+  <div className="flex flex-wrap gap-2">
+    {PARTNER_OPS.map((o) => (
+      <label key={o} className={`flex items-center gap-1 rounded-md border px-2 py-1 text-xs ${value.includes(o) ? "border-primary" : ""}`}>
+        <input
+          type="checkbox"
+          disabled={disabled}
+          checked={value.includes(o)}
+          onChange={(e) => onChange(e.target.checked ? [...value, o] : value.filter((x) => x !== o))}
+        />
+        {OP_LABELS[o]}
+        {highlight.includes(o) && highlightLabel && <span className="text-muted-foreground">· {highlightLabel}</span>}
+      </label>
+    ))}
+  </div>
+);

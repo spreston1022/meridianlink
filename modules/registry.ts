@@ -31,7 +31,8 @@ export interface PartnerMetadata {
   environment: "sandbox" | "production";
   requestedBy: string;
   requestedAt: string;
-  apis: string; // comma-separated operationIds requested
+  apis: string; // comma-separated operationIds the partner requested
+  operations: string; // comma-separated operationIds MeridianLink approved (enforced)
   whitelistUrls: string;
   uiAccess: "none" | "requested" | "approved" | "denied";
   ndaAcceptedAt: string;

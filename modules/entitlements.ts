@@ -3,8 +3,9 @@
  *
  * Deny by default. A call is allowed only if ALL of these hold:
  *   1. The partner's access request has been approved by MeridianLink.
- *   2. The route's `x-ml-categories` (generated from the service manifest)
- *      includes the partner's integration category.
+ *   2. The operation is on the partner's approved list (`operations`, set
+ *      per partner by MeridianLink on the Approvals page). Records approved
+ *      before per-operation access fall back to their category's operations.
  *   3. The `{lenderId}` in the path is the lender the key was issued for.
  *
  * Anything else returns 403, is logged as `ml.entitlement.blocked`, alerts
@@ -30,10 +31,14 @@ export default async function entitlements(
     return deny("not_approved", "This API key's access request has not been approved by MeridianLink.");
   }
 
-  if (!allowedCategories.includes(partner.category)) {
+  const approvedOps = (partner.operations ?? "").split(",").filter(Boolean);
+  const entitled =
+    allowedCategories.length > 0 && // internal operations are never partner-callable
+    (approvedOps.length ? approvedOps.includes(op.operationId) : allowedCategories.includes(partner.category));
+  if (!entitled) {
     return deny(
       "endpoint_not_entitled",
-      `Operation '${op.operationId}' is not part of the '${partner.category}' integration category. Request additional endpoints from the Partner Portal.`,
+      `Operation '${op.operationId}' is not enabled for this partner. Request it from the Partner Portal.`,
     );
   }
 

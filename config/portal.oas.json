@@ -236,6 +236,35 @@
           }
         }
       }
+    },
+    "/portal/openapi.json": {
+      "get": {
+        "operationId": "getMySpec",
+        "summary": "API reference for the signed-in user",
+        "description": "OpenAPI document trimmed to the operations the signed-in partner is approved for. Staff get the full catalog.",
+        "tags": [
+          "Partner Portal"
+        ],
+        "x-zuplo-route": {
+          "label": "API reference for the signed-in user",
+          "corsPolicy": "anything-goes",
+          "handler": {
+            "export": "getMySpec",
+            "module": "$import(./modules/portal-api)",
+            "options": {}
+          },
+          "policies": {
+            "inbound": [
+              "portal-user-auth"
+            ]
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   }
 }

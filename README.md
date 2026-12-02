@@ -18,13 +18,13 @@ requirements doc:
 | Req | What the POC shows | Where |
 | --- | --- | --- |
 | R1 Onboarding | Guided steps: account → NDA → business case → training → access request | `docs/src/OnboardingPage.tsx` |
-| R2 API docs from XSD | `npm run generate` turns XSD + samples into OpenAPI 3.1 (with `xml` annotations), split by category, plus Postman collections | `scripts/generate-api.mjs`, `api-source/` |
+| R2 API docs from XSD | `npm run generate` turns XSD + samples into OpenAPI 3.1 (with `xml` annotations), split by category, served per partner by the gateway (`GET /portal/openapi.json`, trimmed to the operations they're approved for), plus Postman collections | `scripts/generate-api.mjs`, `modules/spec-filter.ts`, `api-source/` |
 | R3 Try-it | Playground pre-filled with the XSD sample XML, signed with the partner's own lender key | API Reference pages |
 | R4 Sandbox lender requests | Request → admin approves → lender "provisioned" from category template → key issued | `modules/portal-api.ts` |
 | R5 Validation tools | XSD validation at the gateway (400 + missing paths), deprecation and version-mismatch headers, generated XSD diff page | `modules/xsd-validation.ts`, `/validation/*` |
 | R6 Knowledge base | Searchable KB with article-level visibility | `docs/pages/kb` |
 | R7 Content restriction beyond the API | `<Restricted loanTypes categories hideFromCompetitors>` in docs, plus a **response-level** loan-type guard at the gateway | `docs/src/Restricted.tsx`, `modules/loan-type-guard.ts` |
-| R8 Entitlements | Deny by default; route's `x-ml-categories` must include the partner's category; lender in path must match the key's lender. Blocked calls are logged, alerted (webhook) and added to the partner's audit trail | `modules/entitlements.ts`, `modules/audit.ts` |
+| R8 Entitlements | Deny by default; the operation must be on the partner's approved list, which MeridianLink picks operation by operation on the Approvals page (internal operations can never be granted); lender in path must match the key's lender. Blocked calls are logged, alerted (webhook) and added to the partner's audit trail | `modules/entitlements.ts`, `modules/audit.ts` |
 | R9 UI access requests | Checkbox on the request; admin grants it limited to the partner's own lender | Onboarding + Approvals |
 | R10 Audit & reporting | Structured `ml.audit` / `ml.entitlement.blocked` logs; per-partner audit trail in the console | Approvals page |
 | R11/R12 Rate limits & tiers | sandbox 30 / pilot 120 / production 600 req/min, keyed per partner + environment; tier change is a metadata edit, no redeploy | `modules/rate-limit.ts` |
@@ -45,8 +45,8 @@ scripts/generate-api.mjs    ← XSD → OpenAPI / Postman / rules / diff
 config/routes.oas.json      ← GENERATED gateway routes
 config/portal.oas.json        onboarding + approval API used by the portal
 modules/                      gateway policies + handlers
+  generated/spec.ts         ← GENERATED full spec; the gateway trims it per partner
 docs/                         Zudoku developer portal
-  apis/*.oas.json           ← GENERATED per-category API reference
   public/postman/*.json     ← GENERATED Postman collections
   src/                        custom pages (journey, onboarding, approvals), RBAC helpers
 ```

@@ -10,22 +10,7 @@ import { Button, Head, Link } from "zudoku/components";
 import { useAuth } from "zudoku/hooks";
 import { isTrainingComplete } from "./TrainingComplete";
 import { Membership, refreshPartner, usePartner, usePortalApi } from "./partner-context";
-import { Field, fmt, inputCls, Panel, Pill, statusTone } from "./ui";
-
-const OP_LABELS: Record<string, string> = {
-  submitVehicleApplication: "Submit vehicle loan application",
-  getApplicationStatus: "Get application status",
-  getCollateral: "Get collateral details",
-  addProtectionProducts: "Add protection products",
-  submitSettlement: "Submit settlement details",
-  getCreditDecision: "Get credit decision",
-};
-
-const CATEGORY_OPS: Record<string, string[]> = {
-  "auto-lead-gen": ["submitVehicleApplication", "getApplicationStatus"],
-  "real-estate-settlement": ["getApplicationStatus", "getCollateral", "submitSettlement"],
-  "auto-insurance-protection": ["getApplicationStatus", "getCollateral", "addProtectionProducts"],
-};
+import { Field, fmt, inputCls, Panel, Pill, statusTone, OP_LABELS, CATEGORY_OPS, OpPicker } from "./ui";
 
 const Step = ({ n, title, done, children }: { n: number; title: string; done: boolean; children?: React.ReactNode }) => (
   <li className="flex gap-4">
@@ -69,7 +54,7 @@ function MembershipCard({ m }: { m: Membership }) {
           </div>
           <div className="flex flex-wrap gap-3 pt-2">
             <Button asChild><Link to="/settings/api-keys">View API key</Link></Button>
-            <Button variant="outline" asChild><Link to={`/api-${m.category}`}>API reference &amp; try-it</Link></Button>
+            <Button variant="outline" asChild><Link to="/reference">API reference &amp; try-it</Link></Button>
             <Button variant="outline" asChild>
               <a href={`/postman/${m.category}.postman_collection.json`} download>Download Postman collection</a>
             </Button>
@@ -163,7 +148,7 @@ export function OnboardingPage() {
   }
 
   const memberships = me?.memberships ?? [];
-  const businessCaseDone = form.businessCase.trim().length > 0 && form.partnerName.trim().length > 0;
+  const businessCaseDone = form.businessCase.trim().length > 0 && form.partnerName.trim().length > 0 && form.apis.length > 0;
   const ready = nda && signer.trim().length > 0 && businessCaseDone && training;
 
   const submit = async () => {
@@ -240,7 +225,7 @@ export function OnboardingPage() {
             <Field label="Company name">
               <input className={inputCls} value={form.partnerName} onChange={(e) => set({ partnerName: e.target.value })} placeholder="Acme Auto Leads" />
             </Field>
-            <Field label="Integration category" hint="Determines which APIs and docs you get. Each partner is scoped to its category.">
+            <Field label="Integration category" hint="Sets your loan types and sandbox template, and suggests a starting set of APIs below.">
               <select
                 className={inputCls}
                 value={form.category}
@@ -260,18 +245,8 @@ export function OnboardingPage() {
           </div>
           <div className="mt-4">
             <div className="mb-1 text-sm font-medium">MeridianLink APIs needed</div>
-            <div className="flex flex-wrap gap-2">
-              {CATEGORY_OPS[form.category].map((o) => (
-                <label key={o} className="flex items-center gap-1 rounded-md border px-2 py-1 text-xs">
-                  <input
-                    type="checkbox"
-                    checked={form.apis.includes(o)}
-                    onChange={(e) => set({ apis: e.target.checked ? [...form.apis, o] : form.apis.filter((x) => x !== o) })}
-                  />
-                  {OP_LABELS[o]}
-                </label>
-              ))}
-            </div>
+            <div className="mb-2 text-xs text-muted-foreground">Pick only what you need. MeridianLink approves each API individually.</div>
+            <OpPicker value={form.apis} onChange={(apis) => set({ apis })} />
           </div>
         </Step>
 

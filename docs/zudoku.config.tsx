@@ -2,7 +2,7 @@ import type { ZudokuConfig } from "zudoku";
 import { ApprovalsPage } from "./src/ApprovalsPage";
 import { HomePage } from "./src/HomePage";
 import { OnboardingPage } from "./src/OnboardingPage";
-import { PartnerContextLoader } from "./src/partner-context";
+import { PartnerContextLoader, SPEC_URL } from "./src/partner-context";
 import { PreviewAs } from "./src/PreviewAs";
 import { Restricted } from "./src/Restricted";
 import { TrainingComplete } from "./src/TrainingComplete";
@@ -60,32 +60,12 @@ const config: ZudokuConfig = {
       display: "auth",
       items: [
         {
+          // One reference per viewer: the gateway trims it to the operations
+          // this partner is approved for (staff get the full catalog).
           type: "link",
-          label: "Auto Lead Gen",
-          icon: "car",
-          to: "/api-auto-lead-gen",
-          display: () => !!(globalThis as any).__mlCan?.seeCategory("auto-lead-gen"),
-        },
-        {
-          type: "link",
-          label: "Real Estate Settlement",
-          icon: "house",
-          to: "/api-real-estate-settlement",
-          display: () => !!(globalThis as any).__mlCan?.seeCategory("real-estate-settlement"),
-        },
-        {
-          type: "link",
-          label: "Auto Insurance & Protection",
-          icon: "shield-check",
-          to: "/api-auto-insurance-protection",
-          display: () => !!(globalThis as any).__mlCan?.seeCategory("auto-insurance-protection"),
-        },
-        {
-          type: "link",
-          label: "Full catalog (staff)",
-          icon: "lock",
-          to: "/api-all",
-          display: () => !!(globalThis as any).__mlCan?.admin(),
+          label: "My APIs",
+          icon: "book-open",
+          to: "/reference",
         },
         { type: "doc", file: "api/postman", icon: "download" },
       ],
@@ -121,6 +101,8 @@ const config: ZudokuConfig = {
     "/training/*": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/validation/*": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/api/*": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
+    "/reference": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
+    "/reference/*": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/kb/platform-overview": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/kb/vehicle-collateral-mapping": ({ auth, reasonCode }: any) =>
       !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeLoanType("VL") ? true : reasonCode.FORBIDDEN,
@@ -128,33 +110,20 @@ const config: ZudokuConfig = {
       !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeCategory("real-estate-settlement") ? true : reasonCode.FORBIDDEN,
     "/kb/2027-roadmap": ({ auth, reasonCode }: any) =>
       !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeCompetitorRestricted() ? true : reasonCode.FORBIDDEN,
-    "/api-auto-lead-gen": ({ auth, reasonCode }: any) =>
-      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeCategory("auto-lead-gen") ? true : reasonCode.FORBIDDEN,
-    "/api-auto-lead-gen/*": ({ auth, reasonCode }: any) =>
-      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeCategory("auto-lead-gen") ? true : reasonCode.FORBIDDEN,
-    "/api-real-estate-settlement": ({ auth, reasonCode }: any) =>
-      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeCategory("real-estate-settlement") ? true : reasonCode.FORBIDDEN,
-    "/api-real-estate-settlement/*": ({ auth, reasonCode }: any) =>
-      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeCategory("real-estate-settlement") ? true : reasonCode.FORBIDDEN,
-    "/api-auto-insurance-protection": ({ auth, reasonCode }: any) =>
-      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeCategory("auto-insurance-protection") ? true : reasonCode.FORBIDDEN,
-    "/api-auto-insurance-protection/*": ({ auth, reasonCode }: any) =>
-      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeCategory("auto-insurance-protection") ? true : reasonCode.FORBIDDEN,
-    "/api-all": ({ auth, reasonCode }: any) =>
-      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.admin() ? true : reasonCode.FORBIDDEN,
-    "/api-all/*": ({ auth, reasonCode }: any) =>
-      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.admin() ? true : reasonCode.FORBIDDEN,
     "/admin/*": ({ auth, reasonCode }: any) =>
       !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.admin() ? true : reasonCode.FORBIDDEN,
   },
 
-  // XSD-generated, category-filtered OpenAPI (see scripts/generate-api.mjs).
-  apis: [
-    { type: "file", input: "./apis/auto-lead-gen.oas.json", path: "/api-auto-lead-gen" },
-    { type: "file", input: "./apis/real-estate-settlement.oas.json", path: "/api-real-estate-settlement" },
-    { type: "file", input: "./apis/auto-insurance-protection.oas.json", path: "/api-auto-insurance-protection" },
-    { type: "file", input: "./apis/all.oas.json", path: "/api-all" },
-  ],
+  // XSD-generated OpenAPI, served per viewer by the gateway
+  // (GET /portal/openapi.json, see modules/portal-api.ts#getMySpec). The
+  // request is signed with the viewer's login in src/partner-context.tsx, and
+  // no spec is published as a static file.
+  apis: [{
+    type: "url",
+    input: SPEC_URL,
+    path: "/reference",
+    skipPreload: true,
+  } as any],
 
   slots: {
     "head-navigation-end": () => (
