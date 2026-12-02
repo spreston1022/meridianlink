@@ -14,7 +14,7 @@
            xmlns:ml="urn:meridianlink:consumer:v1"
            targetNamespace="urn:meridianlink:consumer:v1"
            elementFormDefault="qualified"
-           version="1.2">
+           version="1.3">
 
   <!-- ============ Simple types ============ -->
 
@@ -91,6 +91,9 @@
   <xs:complexType name="Vehicle">
     <xs:sequence>
       <xs:element name="VIN" type="ml:VIN"/>
+      <xs:element name="Trim" type="xs:string" minOccurs="0">
+        <xs:annotation><xs:documentation>Vehicle trim level, e.g. "EX-L".</xs:documentation></xs:annotation>
+      </xs:element>
       <xs:element name="Year" type="xs:int"/>
       <xs:element name="Make" type="xs:string"/>
       <xs:element name="Model" type="xs:string"/>
