@@ -42,7 +42,8 @@ export interface Membership {
   docs: string[];
   suggestedDocs: string[];
   whitelistUrls: string[];
-  uiAccess: "none" | "requested" | "approved" | "denied";
+  uiAccess: "none" | "requested" | "approved" | "denied" | "revoked";
+  uiGroup?: string | null;
   ndaAcceptedAt: string | null;
   trainingCompletedAt: string | null;
   businessCase: string;

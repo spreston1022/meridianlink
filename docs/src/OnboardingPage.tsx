@@ -42,7 +42,7 @@ function MembershipCard({ m }: { m: Membership }) {
         <div><dt className="text-muted-foreground">Tier</dt><dd>{m.tier ?? "-"}</dd></div>
         <div><dt className="text-muted-foreground">Sandbox lender</dt><dd>{m.lenderId ?? "assigned on approval"}</dd></div>
         <div><dt className="text-muted-foreground">Loan types</dt><dd>{m.loanTypes.join(", ")}</dd></div>
-        <div><dt className="text-muted-foreground">UI access</dt><dd><Pill tone={statusTone(m.uiAccess)}>{m.uiAccess}</Pill></dd></div>
+        <div><dt className="text-muted-foreground">Lender UI access</dt><dd><Pill tone={statusTone(m.uiAccess)}>{m.uiAccess}</Pill></dd></div>
       </dl>
       {m.status === "approved" && (
         <div className="mt-4 space-y-2 text-sm">
@@ -52,6 +52,18 @@ function MembershipCard({ m }: { m: Membership }) {
               <Pill key={o} tone="blue">{OP_LABELS[o] ?? o}</Pill>
             ))}
           </div>
+          {m.uiAccess === "approved" && (
+            <div className="mt-2 rounded-md border bg-muted/40 p-3">
+              <div className="font-medium">Lender UI access</div>
+              <p className="text-muted-foreground">
+                Sign in to MeridianLink's lender screens for <b>{m.lenderId}</b> only, with your portal login. Granted through the
+                identity provider: your user is in group <code>{m.uiGroup}</code>.
+              </p>
+              <Button className="mt-2" variant="outline" disabled title="Single sign-on to MeridianLink's lender UI (production)">
+                Open lender UI · SSO in production
+              </Button>
+            </div>
+          )}
           <div className="flex flex-wrap gap-3 pt-2">
             <Button asChild><Link to="/settings/api-keys">View API key</Link></Button>
             <Button variant="outline" asChild><Link to="/reference">My APIs</Link></Button>
@@ -288,7 +300,7 @@ export function OnboardingPage() {
             </Field>
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={form.uiAccess} onChange={(e) => set({ uiAccess: e.target.checked })} />
-              Also request lender UI access (limited to your own sandbox lender)
+              Also request lender UI access: a single sign-on login to MeridianLink's lender screens, limited to your own sandbox lender
             </label>
             {error && <div className="text-sm text-red-600">{error}</div>}
             <Button disabled={!ready || submitting || !!previewing} onClick={submit}>

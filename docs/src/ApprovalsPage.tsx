@@ -81,7 +81,10 @@ function RequestRow({ r, onChange }: { r: Membership; onChange: () => void }) {
           <div><span className="text-muted-foreground">Requested by</span> {r.requestedBy}</div>
           <div><span className="text-muted-foreground">On</span> {fmt(r.requestedAt)}</div>
           <div><span className="text-muted-foreground">NDA</span> {r.ndaAcceptedAt ? "✓ accepted" : "✗"} · <span className="text-muted-foreground">Training</span> {r.trainingCompletedAt ? "✓" : "✗"}</div>
-          <div><span className="text-muted-foreground">UI access</span> <Pill tone={statusTone(r.uiAccess)}>{r.uiAccess}</Pill></div>
+          <div>
+            <span className="text-muted-foreground">UI access</span> <Pill tone={statusTone(r.uiAccess)}>{r.uiAccess}</Pill>
+            {r.uiGroup && <span className="ml-1 font-mono text-xs text-muted-foreground">IdP group {r.uiGroup}</span>}
+          </div>
         </div>
         <div className="space-y-1">
           <div className="text-muted-foreground">Business case</div>
@@ -153,7 +156,8 @@ function RequestRow({ r, onChange }: { r: Membership; onChange: () => void }) {
         </label>
         {r.status === "pending" && r.uiAccess === "requested" && (
           <label className="flex items-center gap-1">
-            <input type="checkbox" checked={approveUi} onChange={(e) => setApproveUi(e.target.checked)} /> Grant UI access (own lender only)
+            <input type="checkbox" checked={approveUi} onChange={(e) => setApproveUi(e.target.checked)} /> Grant lender UI access
+            <span className="text-muted-foreground">· adds {r.requestedBy} to lender-ui:&lt;their lender&gt; in the identity provider (SSO, own lender only)</span>
           </label>
         )}
         <div className="flex-1" />

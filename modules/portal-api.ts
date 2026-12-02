@@ -114,6 +114,7 @@ function view(m: Membership, includeHistory = false) {
     suggestedDocs: defaultDocs(profileOf(md)),
     whitelistUrls: (md.whitelistUrls || "").split(",").filter(Boolean),
     uiAccess: md.uiAccess,
+    uiGroup: md.uiAccess === "approved" && md.lenderId ? uiGroup(md.lenderId) : null,
     ndaAcceptedAt: md.ndaAcceptedAt || null,
     trainingCompletedAt: md.trainingCompletedAt || null,
     businessCase: md.businessCase,
@@ -213,6 +214,9 @@ export async function listAccessRequests(request: ZuploRequest, context: ZuploCo
   return json({ registry: registryMode(), requests: all.map((m) => view(m, true)) });
 }
 
+/** Identity-provider group that grants lender UI access to one sandbox lender (R9). */
+export const uiGroup = (lenderId: string) => `lender-ui:${lenderId}`;
+
 /** "Template" lender provisioning per integration type (R4). Mocked for the POC. */
 function provisionLenderFromTemplate(m: Membership) {
   const code = m.metadata.partnerName.toUpperCase().replace(/[^A-Z0-9]+/g, "").slice(0, 10);
@@ -255,6 +259,17 @@ export async function approveAccessRequest(request: ZuploRequest, context: Zuplo
     action: "approved",
     detail: `tier=${tier}; APIs: ${operations.join(", ")}; docs: ${docs.join(", ") || "none"}; lender ${lender.lenderId} provisioned from template "${lender.template}"${uiAccess === "approved" ? "; UI access limited to own lender" : ""}`,
   });
+  if (uiAccess === "approved") {
+    // Lender UI access is granted in the identity provider the lender UI trusts:
+    // the partner's user joins a group scoped to their lender. Simulated in the
+    // POC; production calls the IdP's admin API (e.g. Auth0 Management API).
+    history = withHistory({ ...m, metadata: { ...m.metadata, history } }, {
+      at: now,
+      actor: "identity provider",
+      action: "ui_access_granted",
+      detail: `${m.metadata.requestedBy} added to group ${uiGroup(lender.lenderId)} (simulated IdP call; single sign-on to MeridianLink's lender UI, ${lender.lenderId} only)`,
+    });
+  }
   const updated = await updateMembership(
     m.id,
     {
@@ -319,6 +334,10 @@ export async function updateTier(request: ZuploRequest, context: ZuploContext) {
   if (b.status === "revoked") {
     patch.status = "revoked";
     changes.push("access revoked");
+    if (m.metadata.uiAccess === "approved") {
+      patch.uiAccess = "revoked";
+      changes.push(`${m.metadata.requestedBy} removed from ${uiGroup(m.metadata.lenderId)} in the identity provider (simulated)`);
+    }
   }
   if (!changes.length) return json(view(m, true));
   patch.history = withHistory(m, { at: new Date().toISOString(), actor: me.email, action: "entitlement_changed", detail: changes.join("; ") });
