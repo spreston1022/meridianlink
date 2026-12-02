@@ -164,11 +164,24 @@ const config: ZudokuConfig = {
     "/api/*": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/reference": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/kb": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
+    "/_playground": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
+    "/_playground/*": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/calls": ({ auth, reasonCode }: any) =>
       !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.approved() ? true : reasonCode.FORBIDDEN,
     "/admin/*": ({ auth, reasonCode }: any) =>
       !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.admin() ? true : reasonCode.FORBIDDEN,
   },
+
+  // Loads Zudoku's OpenAPI plugin only for its built-in playground, used by
+  // "Open in Playground" on My APIs (the reference itself is built per
+  // partner by the gateway). The placeholder spec has no operations.
+  apis: [
+    {
+      type: "raw",
+      input: JSON.stringify({ openapi: "3.0.3", info: { title: "Playground", version: "1" }, paths: {} }),
+      path: "/_playground",
+    } as any,
+  ],
 
   slots: {
     "head-navigation-end": () => (
