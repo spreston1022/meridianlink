@@ -18,7 +18,7 @@ export function TrainingComplete() {
   return (
     <div className="my-6 flex items-center gap-3 rounded-lg border p-4">
       {done ? (
-        <span className="text-sm">✅ Training completed. Continue to <a className="underline" href="/onboarding">Onboarding</a> to request sandbox access.</span>
+        <span className="text-sm">✅ Training completed. Continue to <a className="underline" href="/sandbox">Sandbox lenders</a> to request a sandbox lender.</span>
       ) : (
         <>
           <span className="text-sm">Finished all modules?</span>

@@ -8,7 +8,7 @@ const STAGES = [
   { title: "Exploration readiness", body: "NDA, business case, feasibility and pilot viability." },
   { title: "Technical training", body: "Modules on the Marketplace APIs, implementation process and integration patterns.", to: "/training/marketplace-apis" },
   { title: "API documentation", body: "Reference generated from the service XSD, showing only the operations approved for you, with XML examples, curl and Postman.", to: "/api" },
-  { title: "Environment setup", body: "Request a sandbox lender. MeridianLink approves, then a lender is provisioned from your category template.", to: "/onboarding" },
+  { title: "Environment setup", body: "Request a sandbox lender. MeridianLink approves, then a lender is provisioned from your category template.", to: "/sandbox" },
   { title: "Validation & signoff", body: "Test in the sandbox with schema validation, deprecation warnings and request logs. MeridianLink signs off.", to: "/validation/request-viewer" },
   { title: "Pilot & GA", body: "Pilot clients test after signoff, followed by production onboarding." },
 ];
@@ -53,7 +53,7 @@ export function HomePage() {
             </>
           ) : (
             <>
-              <Button asChild><Link to="/onboarding">{m ? "View my access" : "Start onboarding"}</Link></Button>
+              <Button asChild><Link to={m ? "/sandbox" : "/onboarding"}>{m ? "My sandbox lenders" : "Start onboarding"}</Link></Button>
               {effective.categories[0] && (
                 <Button variant="outline" className="ml-ghost" asChild><Link to="/reference">My API reference</Link></Button>
               )}
