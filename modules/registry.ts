@@ -60,8 +60,8 @@ export interface Membership {
 const DEV_API = "https://dev.zuplo.com/v1";
 
 function config() {
-  const apiKey = environment.ZUPLO_DEVELOPER_API_KEY;
-  const bucket = environment.ZUPLO_API_KEY_BUCKET ?? environment.ZUPLO_API_KEY_SERVICE_BUCKET_NAME;
+  const apiKey = environment.ML_DEVELOPER_API_KEY;
+  const bucket = environment.ML_API_KEY_BUCKET ?? environment.ZUPLO_API_KEY_SERVICE_BUCKET_NAME;
   const account = environment.ZUPLO_ACCOUNT_NAME;
   return apiKey && bucket && account ? { apiKey, bucket, account } : undefined;
 }
@@ -205,7 +205,7 @@ export interface IssuedKey {
 export async function listKeys(id: string): Promise<IssuedKey[]> {
   if (!config()) {
     // In-memory mode can't mint real keys; show a placeholder so the flow is visible.
-    return [{ id: "demo", key: "not-issued: set ZUPLO_DEVELOPER_API_KEY to issue real keys", createdOn: new Date().toISOString() }];
+    return [{ id: "demo", key: "not-issued: set ML_DEVELOPER_API_KEY to issue real keys", createdOn: new Date().toISOString() }];
   }
   const body = await dev(`/consumers/${id}/keys?key-format=visible`);
   return (body.data ?? []).map((k: any) => ({
