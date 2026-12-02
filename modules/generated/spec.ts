@@ -3,7 +3,7 @@ export const FULL_SPEC: any = {
   "openapi": "3.1.0",
   "info": {
     "title": "MeridianLink Consumer API",
-    "version": "1.3",
+    "version": "1.4",
     "description": "XML APIs for submitting and servicing consumer loan applications. Generated from the Consumer service XSD and sample payloads."
   },
   "servers": [
@@ -33,7 +33,7 @@ export const FULL_SPEC: any = {
       "post": {
         "operationId": "submitVehicleApplication",
         "summary": "Submit vehicle loan application",
-        "description": "Submit a vehicle loan lead/application to a lender.\n\n**Integration categories:** Auto Lead Gen\n**Loan types:** VL\n\n_Generated from `consumer-api.xsd` v1.3 · request root `VehicleLoanApplicationRequest` · response root `ApplicationSubmitResponse`._",
+        "description": "Submit a vehicle loan lead/application to a lender.\n\n**Integration categories:** Auto Lead Gen\n**Loan types:** VL\n\n_Generated from `consumer-api.xsd` v1.4 · request root `VehicleLoanApplicationRequest` · response root `ApplicationSubmitResponse`._",
         "tags": [
           "Applications"
         ],
@@ -54,9 +54,9 @@ export const FULL_SPEC: any = {
             "required": false,
             "schema": {
               "type": "string",
-              "example": "1.3"
+              "example": "1.4"
             },
-            "description": "Schema version your integration was built against. Current version is 1.3; mismatches are flagged in the response."
+            "description": "Schema version your integration was built against. Current version is 1.4; mismatches are flagged in the response."
           }
         ],
         "x-ml-categories": [
@@ -228,7 +228,7 @@ export const FULL_SPEC: any = {
       "get": {
         "operationId": "getApplicationStatus",
         "summary": "Get application status",
-        "description": "\n\n**Integration categories:** Auto Lead Gen, Real Estate Settlement Services, Auto Insurance and Protection\n**Loan types:** VL, HE, ML\n\n_Generated from `consumer-api.xsd` v1.3 · response root `ApplicationStatusResponse`._",
+        "description": "\n\n**Integration categories:** Auto Lead Gen, Real Estate Settlement Services, Auto Insurance and Protection\n**Loan types:** VL, HE, ML\n\n_Generated from `consumer-api.xsd` v1.4 · response root `ApplicationStatusResponse`._",
         "tags": [
           "Applications"
         ],
@@ -259,9 +259,9 @@ export const FULL_SPEC: any = {
             "required": false,
             "schema": {
               "type": "string",
-              "example": "1.3"
+              "example": "1.4"
             },
-            "description": "Schema version your integration was built against. Current version is 1.3; mismatches are flagged in the response."
+            "description": "Schema version your integration was built against. Current version is 1.4; mismatches are flagged in the response."
           }
         ],
         "x-ml-categories": [
@@ -425,7 +425,7 @@ export const FULL_SPEC: any = {
       "get": {
         "operationId": "getCollateral",
         "summary": "Get collateral details",
-        "description": "\n\n**Integration categories:** Real Estate Settlement Services, Auto Insurance and Protection\n**Loan types:** HE, ML, VL\n\n_Generated from `consumer-api.xsd` v1.3 · response root `CollateralResponse`._",
+        "description": "\n\n**Integration categories:** Real Estate Settlement Services, Auto Insurance and Protection\n**Loan types:** HE, ML, VL\n\n_Generated from `consumer-api.xsd` v1.4 · response root `CollateralResponse`._",
         "tags": [
           "Collateral"
         ],
@@ -456,9 +456,9 @@ export const FULL_SPEC: any = {
             "required": false,
             "schema": {
               "type": "string",
-              "example": "1.3"
+              "example": "1.4"
             },
-            "description": "Schema version your integration was built against. Current version is 1.3; mismatches are flagged in the response."
+            "description": "Schema version your integration was built against. Current version is 1.4; mismatches are flagged in the response."
           }
         ],
         "x-ml-categories": [
@@ -621,7 +621,7 @@ export const FULL_SPEC: any = {
       "post": {
         "operationId": "addProtectionProducts",
         "summary": "Add protection products",
-        "description": "Attach GAP, service contract, or credit life products to an application.\n\n**Integration categories:** Auto Insurance and Protection\n**Loan types:** VL\n\n_Generated from `consumer-api.xsd` v1.3 · request root `ProtectionProductsRequest` · response root `ProtectionProductsResponse`._",
+        "description": "Attach GAP, service contract, or credit life products to an application.\n\n**Integration categories:** Auto Insurance and Protection\n**Loan types:** VL\n\n_Generated from `consumer-api.xsd` v1.4 · request root `ProtectionProductsRequest` · response root `ProtectionProductsResponse`._",
         "tags": [
           "Protection Products"
         ],
@@ -652,9 +652,9 @@ export const FULL_SPEC: any = {
             "required": false,
             "schema": {
               "type": "string",
-              "example": "1.3"
+              "example": "1.4"
             },
-            "description": "Schema version your integration was built against. Current version is 1.3; mismatches are flagged in the response."
+            "description": "Schema version your integration was built against. Current version is 1.4; mismatches are flagged in the response."
           }
         ],
         "x-ml-categories": [
@@ -826,7 +826,7 @@ export const FULL_SPEC: any = {
       "post": {
         "operationId": "submitSettlement",
         "summary": "Submit settlement details",
-        "description": "Submit closing / settlement details for a real-estate secured loan.\n\n**Integration categories:** Real Estate Settlement Services\n**Loan types:** HE, ML\n\n_Generated from `consumer-api.xsd` v1.3 · request root `SettlementRequest` · response root `SettlementResponse`._",
+        "description": "Submit closing / settlement details for a real-estate secured loan.\n\n**Integration categories:** Real Estate Settlement Services\n**Loan types:** HE, ML\n\n_Generated from `consumer-api.xsd` v1.4 · request root `SettlementRequest` · response root `SettlementResponse`._",
         "tags": [
           "Settlement"
         ],
@@ -857,9 +857,9 @@ export const FULL_SPEC: any = {
             "required": false,
             "schema": {
               "type": "string",
-              "example": "1.3"
+              "example": "1.4"
             },
-            "description": "Schema version your integration was built against. Current version is 1.3; mismatches are flagged in the response."
+            "description": "Schema version your integration was built against. Current version is 1.4; mismatches are flagged in the response."
           }
         ],
         "x-ml-categories": [
@@ -1032,7 +1032,7 @@ export const FULL_SPEC: any = {
       "get": {
         "operationId": "getCreditDecision",
         "summary": "Get credit decision (internal)",
-        "description": "Internal underwriting decision. Not exposed to any partner category.\n\n**Integration categories:** _none: internal only. Calls from any partner are blocked and alerted._\n\n\n_Generated from `consumer-api.xsd` v1.3 · response root `CreditDecisionResponse`._",
+        "description": "Internal underwriting decision. Not exposed to any partner category.\n\n**Integration categories:** _none: internal only. Calls from any partner are blocked and alerted._\n\n\n_Generated from `consumer-api.xsd` v1.4 · response root `CreditDecisionResponse`._",
         "tags": [
           "Underwriting"
         ],
@@ -1063,9 +1063,9 @@ export const FULL_SPEC: any = {
             "required": false,
             "schema": {
               "type": "string",
-              "example": "1.3"
+              "example": "1.4"
             },
-            "description": "Schema version your integration was built against. Current version is 1.3; mismatches are flagged in the response."
+            "description": "Schema version your integration was built against. Current version is 1.4; mismatches are flagged in the response."
           }
         ],
         "x-ml-categories": [],

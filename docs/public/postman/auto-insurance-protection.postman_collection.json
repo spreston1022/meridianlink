@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "MeridianLink Consumer API: Auto Insurance and Protection",
-    "description": "GAP, service contracts and credit insurance on vehicle loans.\n\nGenerated from consumer-api.xsd v1.3. Set {{apiKey}} and {{lenderId}} from the Partner Portal.",
+    "description": "GAP, service contracts and credit insurance on vehicle loans.\n\nGenerated from consumer-api.xsd v1.4. Set {{apiKey}} and {{lenderId}} from the Partner Portal.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -44,7 +44,7 @@
           },
           {
             "key": "X-ML-Schema-Version",
-            "value": "1.3"
+            "value": "1.4"
           }
         ],
         "url": {
@@ -75,7 +75,7 @@
               },
               {
                 "key": "X-ML-Schema-Version",
-                "value": "1.3"
+                "value": "1.4"
               }
             ],
             "url": {
@@ -116,7 +116,7 @@
           },
           {
             "key": "X-ML-Schema-Version",
-            "value": "1.3"
+            "value": "1.4"
           }
         ],
         "url": {
@@ -147,7 +147,7 @@
               },
               {
                 "key": "X-ML-Schema-Version",
-                "value": "1.3"
+                "value": "1.4"
               }
             ],
             "url": {
@@ -188,7 +188,7 @@
           },
           {
             "key": "X-ML-Schema-Version",
-            "value": "1.3"
+            "value": "1.4"
           },
           {
             "key": "Content-Type",
@@ -232,7 +232,7 @@
               },
               {
                 "key": "X-ML-Schema-Version",
-                "value": "1.3"
+                "value": "1.4"
               },
               {
                 "key": "Content-Type",
