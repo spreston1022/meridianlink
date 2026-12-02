@@ -32,30 +32,30 @@ export function HomePage() {
           : 1;
 
   return (
-    <div className="mx-auto max-w-5xl py-12">
+    <div className="mx-auto max-w-5xl py-8">
       <Head><title>MeridianLink Partner Portal</title></Head>
-      <div className="mb-10">
-        <div className="mb-2 text-sm font-semibold uppercase tracking-wider text-primary">Consumer Partner Portal &amp; Sandbox</div>
-        <h1 className="mb-3 text-4xl font-bold">Build, test and certify your MeridianLink integration</h1>
-        <p className="max-w-3xl text-lg text-muted-foreground">
+      <div className="ml-hero mb-10 rounded-3xl px-8 py-12 md:px-12">
+        <div className="ml-eyebrow mb-3 text-sm font-medium uppercase tracking-wider">Consumer Partner Portal &amp; Sandbox</div>
+        <h1 className="mb-4 max-w-3xl text-4xl md:text-5xl">Build, test and certify your MeridianLink integration</h1>
+        <p className="max-w-3xl text-lg">
           Self-service onboarding, category-scoped documentation and a lender sandbox, with MeridianLink approving every gate.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           {!auth.isAuthenticated ? (
             <>
               <Button onClick={() => auth.signup()}>Become a partner</Button>
-              <Button variant="outline" onClick={() => auth.login()}>Sign in</Button>
+              <Button variant="outline" className="ml-ghost" onClick={() => auth.login()}>Sign in</Button>
             </>
           ) : effective.isAdmin ? (
             <>
               <Button asChild><Link to="/admin/approvals">Review access requests</Link></Button>
-              <Button variant="outline" asChild><Link to="/reference">Full API catalog</Link></Button>
+              <Button variant="outline" className="ml-ghost" asChild><Link to="/reference">Full API catalog</Link></Button>
             </>
           ) : (
             <>
               <Button asChild><Link to="/onboarding">{m ? "View my access" : "Start onboarding"}</Link></Button>
               {effective.categories[0] && (
-                <Button variant="outline" asChild><Link to="/reference">My API reference</Link></Button>
+                <Button variant="outline" className="ml-ghost" asChild><Link to="/reference">My API reference</Link></Button>
               )}
             </>
           )}

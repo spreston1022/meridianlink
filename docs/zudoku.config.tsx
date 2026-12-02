@@ -1,3 +1,4 @@
+import "./brand.css";
 import type { ZudokuConfig } from "zudoku";
 import { ApprovalsPage } from "./src/ApprovalsPage";
 import { HomePage } from "./src/HomePage";
@@ -30,14 +31,54 @@ import { TrainingComplete } from "./src/TrainingComplete";
 const config: ZudokuConfig = {
   site: {
     title: "MeridianLink Partner Portal",
+    logo: {
+      src: { light: "/ml-wordmark-light.svg", dark: "/ml-wordmark-dark.svg" },
+      alt: "MeridianLink Partner Portal",
+      width: "210px",
+    },
   },
   metadata: {
     title: "MeridianLink Partner Portal",
     description: "Consumer Partner Portal and Sandbox (proof of concept)",
   },
+  // MeridianLink brand: navy base, logo cyan/green accents, Roboto (see brand.css).
   theme: {
-    light: { primary: "#0a6fb5", primaryForeground: "#ffffff" },
-    dark: { primary: "#27b8e6", primaryForeground: "#04223a" },
+    fonts: { sans: "Roboto" },
+    light: {
+      background: "#ffffff",
+      foreground: "#16222b",
+      card: "#ffffff",
+      primary: "#004268",
+      primaryForeground: "#ffffff",
+      secondary: "#eef4f7",
+      secondaryForeground: "#004268",
+      muted: "#f3f6f8",
+      mutedForeground: "#5d6871",
+      accent: "#e4f3f9",
+      accentForeground: "#004268",
+      border: "#dbe3e8",
+      input: "#cfd9df",
+      ring: "#00a3d9",
+      radius: "0.75rem",
+    },
+    dark: {
+      background: "#04182a",
+      foreground: "#e6eef3",
+      card: "#082338",
+      popover: "#082338",
+      primary: "#3fb8e6",
+      primaryForeground: "#03253b",
+      secondary: "#0c2f48",
+      secondaryForeground: "#e6eef3",
+      muted: "#0c2a40",
+      mutedForeground: "#9fb0bb",
+      accent: "#0e3854",
+      accentForeground: "#e6eef3",
+      border: "#173d57",
+      input: "#1d4664",
+      ring: "#3fb8e6",
+      radius: "0.75rem",
+    },
   },
   search: { type: "pagefind" },
 
