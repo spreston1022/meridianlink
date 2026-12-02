@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { Button, Head, Spinner } from "zudoku/components";
-import { previewPartnerId, usePartner, usePortalApi } from "./partner-context";
+import { localCalls, previewPartnerId, usePartner, usePortalApi } from "./partner-context";
 import { Pill } from "./ui";
 
 type Line = { time: string; severity: string; message: string };
@@ -51,7 +51,18 @@ export function CallLogPage() {
     setLoading(true);
     try {
       const r = await api<{ calls: Call[] }>(`/portal/logs${partnerId ? `?partnerId=${encodeURIComponent(partnerId)}` : ""}`);
-      setCalls(r.calls);
+      // Plus 401s from this browser, which the gateway can't attribute to a partner.
+      const unattributed: Call[] = localCalls().map((c) => ({
+        requestId: c.requestId,
+        time: c.time,
+        method: c.method,
+        path: c.path,
+        status: c.status,
+        partner: "Not attributed",
+        lenderId: "no valid API key (shown from this browser only)",
+        lines: [{ time: c.time, severity: "WARN", message: `[blocked] ${c.detail}. Rejected before reaching the sandbox lender.` }],
+      }));
+      setCalls([...r.calls, ...unattributed].sort((a, b) => String(b.time).localeCompare(String(a.time))));
       setError(null);
     } catch (e: any) {
       setError(e.message);

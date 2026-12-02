@@ -12,7 +12,7 @@ import { CallLogPage } from "./src/CallLogPage";
 import { VersionCheck } from "./src/VersionCheck";
 import { PreviewAs } from "./src/PreviewAs";
 import { Restricted } from "./src/Restricted";
-import { TrainingComplete } from "./src/TrainingComplete";
+import { ModuleRead, TrainingComplete } from "./src/TrainingComplete";
 
 /**
  * MeridianLink Consumer Partner Portal (POC)
@@ -201,7 +201,7 @@ const config: ZudokuConfig = {
   },
 
   mdx: {
-    components: { Restricted, TrainingComplete },
+    components: { Restricted, TrainingComplete, ModuleRead },
   },
 
   authentication: {

@@ -12,7 +12,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { Head, Markdown, Spinner, useMDXComponents } from "zudoku/components";
-import { findPersona, previewHeaders, previewPartnerId, usePartner, usePortalApi } from "./partner-context";
+import { findPersona, localCalls, previewHeaders, previewPartnerId, usePartner, usePortalApi } from "./partner-context";
 import { OP_LABELS, Panel, Pill } from "./ui";
 
 type Param = { name: string; in: string; required?: boolean; description?: string; example?: string; schema?: any };
@@ -96,7 +96,29 @@ function GatewayLog({ op, refreshKey }: { op: Op; refreshKey: number }) {
       }
       // While previewing a real partner, show only that partner's calls.
       const r = await api<{ calls: Call[] }>(`/portal/logs${previewing ? `?partnerId=${encodeURIComponent(previewing)}` : ""}`);
-      setCalls(r.calls.filter((c) => matchesOperation(op, c)).slice(0, 5));
+      // Plus 401s from this browser, which the gateway can't attribute to a partner.
+      const unattributed = localCalls().map(
+        (c): Call => ({
+          requestId: c.requestId,
+          time: c.time,
+          method: c.method,
+          path: c.path,
+          status: c.status,
+          lines: [
+            {
+              time: c.time,
+              severity: "WARN",
+              message: `[blocked] ${c.detail}. The call had no valid API key, so the gateway rejected it before it reached your sandbox lender. Pick your key under Authentication in the playground. (Shown from this browser only: without a key the gateway can't tell whose call it was.)`,
+            },
+          ],
+        }),
+      );
+      setCalls(
+        [...r.calls, ...unattributed]
+          .filter((c) => matchesOperation(op, c))
+          .sort((a, b) => String(b.time).localeCompare(String(a.time)))
+          .slice(0, 5),
+      );
       setError(null);
     } catch (e: any) {
       setError(e.message);

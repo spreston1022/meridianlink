@@ -360,3 +360,60 @@ export const can = {
 // Zudoku serializes navigation/route-guard callbacks, so they can't close over
 // imports. Expose the checks on a global the callbacks can reach.
 (globalThis as any).__mlCan = can;
+
+// ---------------------------------------------------------------------------
+// Calls the gateway can't attribute to a partner. A sandbox call without a
+// valid API key is rejected (401) before the gateway knows who made it, so it
+// never appears in the partner's server-side log. The playground runs in this
+// browser, so we remember those responses here (this tab only) and show them
+// next to the gateway log. Nothing is sent anywhere.
+// ---------------------------------------------------------------------------
+export type LocalCall = {
+  requestId: string;
+  time: string;
+  method: string;
+  path: string;
+  status: number;
+  detail: string;
+  local: true;
+};
+const LOCAL_CALLS_KEY = "ml-unattributed-calls";
+
+export function localCalls(): LocalCall[] {
+  try {
+    const all = JSON.parse(sessionStorage.getItem(LOCAL_CALLS_KEY) ?? "[]") as LocalCall[];
+    const cutoff = Date.now() - 24 * 3600 * 1000;
+    return all.filter((c) => Date.parse(c.time) > cutoff);
+  } catch {
+    return [];
+  }
+}
+
+if (typeof window !== "undefined" && !(window as any).__mlFetchRecorder) {
+  (window as any).__mlFetchRecorder = true;
+  const original = window.fetch.bind(window);
+  window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const res = await original(input, init);
+    try {
+      const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+      const gateway = new URL(GATEWAY_URL);
+      if (url.host === gateway.host && !url.pathname.startsWith("/portal") && res.status === 401) {
+        const body = await res.clone().json().catch(() => ({}) as any);
+        const call: LocalCall = {
+          requestId: res.headers.get("zp-rid") ?? `local-${Date.now()}`,
+          time: new Date().toISOString(),
+          method: (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase(),
+          path: url.pathname,
+          status: res.status,
+          detail: String(body.detail ?? body.title ?? "Missing or invalid API key"),
+          local: true,
+        };
+        sessionStorage.setItem(LOCAL_CALLS_KEY, JSON.stringify([call, ...localCalls()].slice(0, 25)));
+        window.dispatchEvent(new Event("ml-local-calls"));
+      }
+    } catch {
+      // Never let logging break a request.
+    }
+    return res;
+  };
+}
