@@ -11,27 +11,27 @@ the new schema is published, with no manual release notes needed.
 
 | | Change | Element | Details |
 |---|---|---|---|
-| 🟡 | Changed | `ApplicationStatusResponse/LoanType` | Enum values added: DA |
-| 🟡 | Changed | `ApplicationStatusResponse/Status` | Enum values added: IN_REVIEW |
+| 🟡 | Changed | `ApplicationStatusResponse/LoanType` | Allowed values added: DA |
+| 🟡 | Changed | `ApplicationStatusResponse/Status` | Allowed values added: IN_REVIEW |
 | 🟢 | Added | `ApplicationStatusResponse/Condition` | Optional |
 | 🟢 | Added | `ApplicationSubmitResponse/LenderId` | **Required**, breaking for existing callers |
-| 🟡 | Changed | `ApplicationSubmitResponse/Status` | Enum values added: IN_REVIEW |
+| 🟡 | Changed | `ApplicationSubmitResponse/Status` | Allowed values added: IN_REVIEW |
 | 🟢 | Added | `CollateralResponse` | New root element |
-| 🟡 | Changed | `CreditDecisionResponse/Decision` | Enum values added: IN_REVIEW |
+| 🟡 | Changed | `CreditDecisionResponse/Decision` | Allowed values added: IN_REVIEW |
 | 🟢 | Added | `CreditDecisionResponse/ApprovedRate` | Optional |
 | 🟢 | Added | `ProtectionProductsRequest` | New root element |
 | 🟢 | Added | `ProtectionProductsResponse` | New root element |
 | 🟢 | Added | `SettlementRequest` | New root element |
 | 🟢 | Added | `SettlementResponse` | New root element |
 | 🟢 | Added | `VehicleLoanApplicationRequest/Applicant/MonthlyIncome` | **Required**, breaking for existing callers |
-| 🟡 | Changed | `VehicleLoanApplicationRequest/Applicant/Address/State` | Type `string` → `StateCode` |
-| 🟡 | Changed | `VehicleLoanApplicationRequest/Vehicle/VIN` | Type `string` → `VIN` |
+| 🟡 | Changed | `VehicleLoanApplicationRequest/Applicant/Address/State` | **Type string → StateCode**, breaking |
+| 🟡 | Changed | `VehicleLoanApplicationRequest/Vehicle/VIN` | **Type string → VIN**, breaking |
 | 🟢 | Added | `VehicleLoanApplicationRequest/Vehicle/Mileage` | Optional |
-| 🟡 | Changed | `VehicleLoanApplicationRequest/Vehicle/Condition` | Type `string` → `(inline enum)` |
-| 🟡 | Changed | `VehicleLoanApplicationRequest/Vehicle/Condition` | Enum values added: NEW, USED |
+| 🟡 | Changed | `VehicleLoanApplicationRequest/Vehicle/Condition` | **Type string → (inline enum)**, breaking |
+| 🟡 | Changed | `VehicleLoanApplicationRequest/Vehicle/Condition` | Allowed values added: NEW, USED |
 | 🟢 | Added | `VehicleLoanApplicationRequest/DownPayment` | Optional |
 | 🟢 | Added | `VehicleLoanApplicationRequest/LeadSource` | Optional |
-| 🟠 | Deprecated | `VehicleLoanApplicationRequest/DealerCode` | Marked deprecated; the gateway now returns a deprecation warning when it's sent |
+| 🟠 | Deprecated | `VehicleLoanApplicationRequest/DealerCode` | Marked deprecated; callers get a deprecation warning |
 
 :::tip{title="Runtime checks"}
 The gateway checks every request against v1.2. Sending a deprecated element returns an
