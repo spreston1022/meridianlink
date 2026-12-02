@@ -204,6 +204,9 @@ export const partnerStore = {
       /* ignore */
     }
     setState({ previewId: id });
+    // Reload so everything loaded once per page (e.g. the playground's key
+    // list) reflects the new view.
+    if (typeof window !== "undefined") window.location.reload();
   },
   previewRequest(p: Persona) {
     try {

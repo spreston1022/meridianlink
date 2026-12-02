@@ -14,7 +14,7 @@ import { Field, fmt, inputCls, Panel, Pill, statusTone, OP_LABELS, categoryOps, 
 
 /** Same naming rule the gateway uses when it provisions the lender. */
 const lenderIdFor = (company: string) =>
-  `LND-${(company.toUpperCase().replace(/[^A-Z0-9]+/g, "").slice(0, 10) || "COMPANY")}-SBX`;
+  `LND-${(company.toUpperCase().replace(/[^A-Z0-9]+/g, "").slice(0, 10) || "COMPANY")}-····-SBX`;
 
 const Step = ({ n, title, done, active, children }: { n: number; title: string; done: boolean; active?: boolean; children?: React.ReactNode }) => (
   <li className="flex gap-4">
@@ -309,7 +309,7 @@ export function OnboardingPage() {
                   <div className="font-medium">Sandbox lender</div>
                   <div className="font-mono">{lenderIdFor(form.partnerName)}</div>
                   <div className="text-muted-foreground">
-                    Created on approval from the{" "}
+                    The last part is a unique code assigned on approval. Created from the{" "}
                     <b>{me?.categories.find((c) => c.id === form.category)?.sandboxTemplate ?? "integration type's"}</b> template.
                   </div>
                 </div>
