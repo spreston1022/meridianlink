@@ -7,7 +7,7 @@
  * to ALERT_WEBHOOK_URL (Slack / Teams / PagerDuty) and recorded on the
  * partner's record so they show up in the MeridianLink approvals console.
  */
-import { environment, ZuploContext, ZuploRequest } from "@zuplo/runtime";
+import { AuditLogInboundPolicy, environment, ZuploContext, ZuploRequest } from "@zuplo/runtime";
 import { appendHistory } from "./registry";
 
 export interface AuditPayload {
@@ -45,6 +45,7 @@ export function blockAndAlert(
     requestId: context.requestId,
   };
   context.log.warn(payload);
+  callNote(context, "blocked", detail, { reason });
 
   const webhook = environment.ALERT_WEBHOOK_URL;
   if (webhook) {
@@ -75,4 +76,21 @@ export function blockAndAlert(
       ),
     );
   }
+}
+
+/**
+ * Detail shown to the partner on "My API calls", next to the gateway's
+ * automatic per-request audit event (same request ID).
+ */
+export function callNote(
+  context: ZuploContext,
+  kind: "blocked" | "invalid" | "warning",
+  detail: string,
+  extra: Record<string, unknown> = {},
+) {
+  AuditLogInboundPolicy.log(context, {
+    type: `com.meridianlink.api.${kind}`,
+    success: kind === "warning",
+    data: { detail, operationId: context.route.raw()?.operationId, ...extra },
+  });
 }

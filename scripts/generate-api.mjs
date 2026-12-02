@@ -238,6 +238,7 @@ function buildOperation(op, ctx = {}) {
       policies: {
         inbound: [
           "partner-api-key-auth",
+          "request-audit", // every call, including blocked ones, for the partner's "My API calls" page
           "partner-entitlements",
           "tier-rate-limit",
           ...(op.request ? ["xsd-request-validation"] : []),

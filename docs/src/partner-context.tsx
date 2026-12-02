@@ -314,6 +314,11 @@ export const can = {
     const e = getEffective();
     return e.isAdmin || e.loanTypes.includes(lt);
   },
+  /** Staff, or a partner with at least one approved access request. */
+  approved: () => {
+    const e = getEffective();
+    return e.isAdmin || e.categories.length > 0;
+  },
   seeOperation: (operationId: string) => {
     const e = getEffective();
     return e.isAdmin || e.operations.includes(operationId);

@@ -7,6 +7,7 @@ import { OnboardingPage } from "./src/OnboardingPage";
 import { PartnerContextLoader } from "./src/partner-context";
 import { ApiReferencePage } from "./src/ApiReferencePage";
 import { KnowledgeBasePage } from "./src/KnowledgeBasePage";
+import { CallLogPage } from "./src/CallLogPage";
 import { VersionCheck } from "./src/VersionCheck";
 import { PreviewAs } from "./src/PreviewAs";
 import { Restricted } from "./src/Restricted";
@@ -113,6 +114,15 @@ const config: ZudokuConfig = {
           icon: "book-open",
           element: <ApiReferencePage />,
         },
+        {
+          // Approved partners (and staff) only; the gateway enforces it too.
+          type: "custom-page",
+          path: "/calls",
+          label: "My API calls",
+          icon: "activity",
+          element: <CallLogPage />,
+          display: () => !!(globalThis as any).__mlCan?.approved(),
+        },
         { type: "doc", file: "api/postman", icon: "download" },
       ],
     },
@@ -154,6 +164,8 @@ const config: ZudokuConfig = {
     "/api/*": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/reference": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/kb": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
+    "/calls": ({ auth, reasonCode }: any) =>
+      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.approved() ? true : reasonCode.FORBIDDEN,
     "/admin/*": ({ auth, reasonCode }: any) =>
       !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.admin() ? true : reasonCode.FORBIDDEN,
   },

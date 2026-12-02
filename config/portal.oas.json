@@ -430,6 +430,35 @@
           }
         }
       }
+    },
+    "/portal/logs": {
+      "get": {
+        "operationId": "getMyLogs",
+        "summary": "Recent API calls for the signed-in partner",
+        "description": "Recent API calls for the signed-in partner (approved partners only; staff may pass partnerId).",
+        "tags": [
+          "Partner Portal"
+        ],
+        "x-zuplo-route": {
+          "label": "Recent API calls for the signed-in partner",
+          "corsPolicy": "anything-goes",
+          "handler": {
+            "export": "getMyLogs",
+            "module": "$import(./modules/partner-logs)",
+            "options": {}
+          },
+          "policies": {
+            "inbound": [
+              "portal-user-auth"
+            ]
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   }
 }

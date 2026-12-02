@@ -201,6 +201,7 @@
           "policies": {
             "inbound": [
               "partner-api-key-auth",
+              "request-audit",
               "partner-entitlements",
               "tier-rate-limit",
               "xsd-request-validation"
@@ -410,6 +411,7 @@
           "policies": {
             "inbound": [
               "partner-api-key-auth",
+              "request-audit",
               "partner-entitlements",
               "tier-rate-limit"
             ],
@@ -606,6 +608,7 @@
           "policies": {
             "inbound": [
               "partner-api-key-auth",
+              "request-audit",
               "partner-entitlements",
               "tier-rate-limit"
             ],
@@ -799,6 +802,7 @@
           "policies": {
             "inbound": [
               "partner-api-key-auth",
+              "request-audit",
               "partner-entitlements",
               "tier-rate-limit",
               "xsd-request-validation"
@@ -1005,6 +1009,7 @@
           "policies": {
             "inbound": [
               "partner-api-key-auth",
+              "request-audit",
               "partner-entitlements",
               "tier-rate-limit",
               "xsd-request-validation"
@@ -1206,6 +1211,7 @@
           "policies": {
             "inbound": [
               "partner-api-key-auth",
+              "request-audit",
               "partner-entitlements",
               "tier-rate-limit"
             ],
