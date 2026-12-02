@@ -7,6 +7,7 @@ import { OnboardingPage } from "./src/OnboardingPage";
 import { PartnerContextLoader } from "./src/partner-context";
 import { ApiReferencePage } from "./src/ApiReferencePage";
 import { KnowledgeBasePage } from "./src/KnowledgeBasePage";
+import { SupportPage } from "./src/SupportPage";
 import { CallLogPage } from "./src/CallLogPage";
 import { VersionCheck } from "./src/VersionCheck";
 import { PreviewAs } from "./src/PreviewAs";
@@ -138,6 +139,14 @@ const config: ZudokuConfig = {
       display: "auth",
     },
     {
+      // Tickets filed into MeridianLink's ticketing system (Notion stands in for Jira / Salesforce).
+      type: "custom-page",
+      path: "/support",
+      label: "Support",
+      element: <SupportPage />,
+      display: () => !!(globalThis as any).__mlCan?.approved(),
+    },
+    {
       type: "custom-page",
       path: "/admin/approvals",
       label: "Approvals",
@@ -160,6 +169,8 @@ const config: ZudokuConfig = {
     "/api/*": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/reference": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/kb": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
+    "/support": ({ auth, reasonCode }: any) =>
+      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.approved() ? true : reasonCode.FORBIDDEN,
     "/_playground": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/_playground/*": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/calls": ({ auth, reasonCode }: any) =>
