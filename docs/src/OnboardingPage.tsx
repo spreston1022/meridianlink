@@ -12,11 +12,19 @@ import { isTrainingComplete } from "./TrainingComplete";
 import { Membership, previewPartnerId, refreshPartner, usePartner, usePortalApi } from "./partner-context";
 import { Field, fmt, inputCls, Panel, Pill, statusTone, OP_LABELS, categoryOps, OpPicker } from "./ui";
 
-const Step = ({ n, title, done, children }: { n: number; title: string; done: boolean; children?: React.ReactNode }) => (
+/** Same naming rule the gateway uses when it provisions the lender. */
+const lenderIdFor = (company: string) =>
+  `LND-${(company.toUpperCase().replace(/[^A-Z0-9]+/g, "").slice(0, 10) || "COMPANY")}-SBX`;
+
+const Step = ({ n, title, done, active, children }: { n: number; title: string; done: boolean; active?: boolean; children?: React.ReactNode }) => (
   <li className="flex gap-4">
     <div
       className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
-        done ? "bg-emerald-600 text-white" : "border-2 border-muted-foreground/30 text-muted-foreground"
+        done
+          ? "bg-emerald-600 text-white"
+          : active
+            ? "bg-primary text-primary-foreground"
+            : "border-2 border-muted-foreground/30 text-muted-foreground"
       }`}
     >
       {done ? "✓" : n}
@@ -293,11 +301,16 @@ export function OnboardingPage() {
           )}
         </Step>
 
-        <Step n={5} title="Request sandbox lender" done={false}>
+        <Step n={5} title="Request sandbox lender" done={!!submitted} active={ready && !submitted}>
           <div className="space-y-3">
-            <Field label="Preferred sandbox lender name (optional)">
-              <input className={inputCls + " md:w-80"} value={form.lenderName} onChange={(e) => set({ lenderName: e.target.value })} placeholder="Acme Sandbox CU" />
-            </Field>
+            <div className="rounded-md border bg-muted/40 p-3">
+              <div className="text-xs uppercase tracking-wider text-muted-foreground">Your sandbox lender</div>
+              <div className="mt-1 font-mono font-medium">{lenderIdFor(form.partnerName)}</div>
+              <div className="text-muted-foreground">
+                {(form.partnerName.trim() || "Your company") + " Sandbox Lender"} · created on approval from the{" "}
+                <b>{me?.categories.find((c) => c.id === form.category)?.sandboxTemplate ?? "integration type's"}</b> template
+              </div>
+            </div>
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={form.uiAccess} onChange={(e) => set({ uiAccess: e.target.checked })} />
               Also request lender UI access: a single sign-on login to MeridianLink's lender screens, limited to your own sandbox lender

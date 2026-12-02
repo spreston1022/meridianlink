@@ -134,7 +134,7 @@ export async function getMe(request: ZuploRequest, context: ZuploContext) {
   return json({
     identity: me,
     registry: registryMode(),
-    categories: CATEGORIES,
+    categories: CATEGORIES.map((c) => ({ ...c, sandboxTemplate: SANDBOX_TEMPLATES[c.id] })),
     docCatalog: DOC_CATALOG,
     // Partner-facing APIs from the service manifest (internal ones excluded).
     operationCatalog: Object.entries(OPERATIONS)
@@ -217,19 +217,21 @@ export async function listAccessRequests(request: ZuploRequest, context: ZuploCo
 /** Identity-provider group that grants lender UI access to one sandbox lender (R9). */
 export const uiGroup = (lenderId: string) => `lender-ui:${lenderId}`;
 
+/** Sandbox lender template per integration type (R4): what approval creates. */
+export const SANDBOX_TEMPLATES: Record<string, string> = {
+  "auto-lead-gen": "Vehicle lending sandbox · 25 seeded VL applications",
+  "real-estate-settlement": "HELOC/mortgage sandbox · 15 seeded HE/ML applications",
+  "auto-insurance-protection": "Vehicle lending sandbox · 25 seeded VL applications w/ collateral",
+};
+
 /** "Template" lender provisioning per integration type (R4). Mocked for the POC. */
 function provisionLenderFromTemplate(m: Membership) {
   const code = m.metadata.partnerName.toUpperCase().replace(/[^A-Z0-9]+/g, "").slice(0, 10);
   const lenderId = `LND-${code}-SBX`;
-  const templates: Record<string, string> = {
-    "auto-lead-gen": "Vehicle lending sandbox · 25 seeded VL applications",
-    "real-estate-settlement": "HELOC/mortgage sandbox · 15 seeded HE/ML applications",
-    "auto-insurance-protection": "Vehicle lending sandbox · 25 seeded VL applications w/ collateral",
-  };
   return {
     lenderId,
     lenderName: m.metadata.lenderName || `${m.metadata.partnerName} Sandbox Lender`,
-    template: templates[m.metadata.category] ?? "Generic consumer sandbox",
+    template: SANDBOX_TEMPLATES[m.metadata.category] ?? "Generic consumer sandbox",
   };
 }
 
