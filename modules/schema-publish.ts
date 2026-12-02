@@ -152,6 +152,13 @@ export async function publishSchema(request: ZuploRequest, context: ZuploContext
       }),
     });
 
+    // Start the generate Action on the PR branch. PRs opened with this token
+    // don't reliably trigger pull_request workflows, so dispatch it directly.
+    await call("/actions/workflows/generate-from-xsd.yml/dispatches", {
+      method: "POST",
+      body: JSON.stringify({ ref: branch }),
+    }).catch((e) => context.log.warn({ event: "ml.schema.dispatch_failed", error: String(e) }));
+
     audit(context, {
       action: "schema_publish_requested",
       actor: me.email,
