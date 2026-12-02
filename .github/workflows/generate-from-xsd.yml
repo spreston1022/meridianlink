@@ -1,0 +1,33 @@
+# Regenerates OpenAPI, docs, Postman collections and runtime validation rules
+# whenever the XSD, samples or service manifest change, and commits the result.
+# Zuplo then redeploys the gateway + portal from the new commit.
+name: Generate API artifacts from XSD
+on:
+  # Schema changes published from the portal arrive as pull requests: regenerate
+  # on the PR so reviewers see exactly what will change before merging.
+  pull_request:
+    paths: ["api-source/**", "scripts/generate-api.mjs", "scripts/xsd-core.mjs"]
+  push:
+    branches: [main]
+    paths: ["api-source/**", "scripts/generate-api.mjs", "scripts/xsd-core.mjs"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run generate
+      - name: Commit generated files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add config/routes.oas.json docs/public/postman modules/generated docs/pages/validation/schema-changes.mdx
+          git diff --cached --quiet || git commit -m "chore: regenerate API artifacts from XSD"
+          git push
