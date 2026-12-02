@@ -25,11 +25,18 @@ export function PreviewAs() {
   const isStaff = !!me?.identity.isAdmin;
   const [approved, setApproved] = useState<Membership[]>([]);
 
-  useEffect(() => {
-    if (!isStaff) return;
+  const loadApproved = () =>
     api<{ requests: Membership[] }>("/portal/access-requests")
       .then((r) => setApproved(r.requests.filter((m) => m.status === "approved")))
-      .catch(() => setApproved([]));
+      .catch(() => undefined);
+
+  useEffect(() => {
+    if (!isStaff) return;
+    void loadApproved();
+    // Refresh after approvals change (fired by the Approvals page).
+    const onChange = () => void loadApproved();
+    window.addEventListener("ml-approvals-changed", onChange);
+    return () => window.removeEventListener("ml-approvals-changed", onChange);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStaff]);
 
@@ -64,6 +71,8 @@ export function PreviewAs() {
         className="max-w-72 rounded-md border bg-background px-2 py-1 text-xs"
         value={previewId ?? ""}
         onChange={(e) => choose(e.target.value)}
+        onFocus={() => void loadApproved()}
+        onMouseDown={() => void loadApproved()}
       >
         <option value="">MeridianLink admin (everything)</option>
         {approved.length > 0 && (

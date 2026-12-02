@@ -57,6 +57,7 @@ function RequestRow({ r, onChange }: { r: Membership; onChange: () => void }) {
     setErr(null);
     try {
       await api(`/portal/access-requests/${r.id}${path}`, { method, body: JSON.stringify(body) });
+      window.dispatchEvent(new Event("ml-approvals-changed"));
       onChange();
     } catch (e: any) {
       setErr(e.message);
