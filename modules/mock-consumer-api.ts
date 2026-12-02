@@ -29,5 +29,6 @@ export default async function (request: ZuploRequest, context: ZuploContext) {
     ...(context.custom.schemaWarnings ?? {}),
   });
 
+  context.log.info(`[ok] Sandbox lender ${request.params.lenderId ?? ""} responded ${rule?.responseStatus ?? 200}`);
   return new Response(body, { status: rule?.responseStatus ?? 200, headers });
 }

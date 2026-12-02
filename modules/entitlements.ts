@@ -12,7 +12,7 @@
  * the webhook, and is recorded on the partner's audit trail.
  */
 import { HttpProblems, ZuploContext, ZuploRequest } from "@zuplo/runtime";
-import { blockAndAlert } from "./audit";
+import { blockAndAlert, callNote } from "./audit";
 
 export default async function entitlements(
   request: ZuploRequest,
@@ -26,6 +26,11 @@ export default async function entitlements(
     blockAndAlert(request, context, reason, detail);
     return HttpProblems.forbidden(request, context, { detail, reason });
   };
+
+  // Tag this request so the portal can find the partner's calls in the runtime logs.
+  const sub = request.user?.sub ?? "";
+  context.log.setLogProperties?.({ partnerId: sub });
+  context.log.info(`ml.partner:${sub}`);
 
   if (partner.status !== "approved") {
     return deny("not_approved", "This API key's access request has not been approved by MeridianLink.");
@@ -50,6 +55,7 @@ export default async function entitlements(
     );
   }
 
+  callNote(context, "ok", `Allowed: ${op.operationId} is enabled for your key on lender ${partner.lenderId} (${partner.tier || "sandbox"} tier)`);
   context.custom.partner = partner;
   return request;
 }

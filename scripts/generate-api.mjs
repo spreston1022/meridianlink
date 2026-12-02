@@ -229,7 +229,8 @@ function buildOperation(op, ctx = {}) {
     security: [{ ApiKeyAuth: [] }],
     "x-zuplo-route": {
       label: op.summary,
-      corsPolicy: "anything-goes",
+      // partner-console lets the portal's test console read zp-rid and X-ML-* headers.
+      corsPolicy: "partner-console",
       handler: {
         export: "default",
         module: "$import(./modules/mock-consumer-api)",
@@ -238,7 +239,6 @@ function buildOperation(op, ctx = {}) {
       policies: {
         inbound: [
           "partner-api-key-auth",
-          "request-audit", // every call, including blocked ones, for the partner's "My API calls" page
           "partner-entitlements",
           "tier-rate-limit",
           ...(op.request ? ["xsd-request-validation"] : []),

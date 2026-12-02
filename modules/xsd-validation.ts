@@ -57,7 +57,7 @@ export default async function xsdValidation(
 
   const missing = rule.requiredElements.filter((p) => !hasPath(doc, p));
   if (missing.length) {
-    callNote(context, "invalid", `Missing required element(s): ${missing.join(", ")}`, { missing });
+    callNote(context, "invalid", `Missing required element(s): ${missing.join(", ")}`);
     return HttpProblems.badRequest(request, context, {
       title: "Request does not conform to XSD",
       detail: `Missing required element(s): ${missing.join(", ")}`,
@@ -79,6 +79,7 @@ export default async function xsdValidation(
     context.log.warn({ event: "ml.schema.version_mismatch", partnerId: request.user?.sub, sent });
   }
   for (const [h, v] of Object.entries(warnings)) callNote(context, "warning", `${h}: ${v}`);
+  if (!Object.keys(warnings).length) callNote(context, "ok", `Request body matches consumer-api.xsd v${SCHEMA_VERSION}`);
   context.custom.schemaWarnings = warnings;
   return request;
 }

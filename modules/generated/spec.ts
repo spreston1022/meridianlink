@@ -193,7 +193,7 @@ export const FULL_SPEC: any = {
         ],
         "x-zuplo-route": {
           "label": "Submit vehicle loan application",
-          "corsPolicy": "anything-goes",
+          "corsPolicy": "partner-console",
           "handler": {
             "export": "default",
             "module": "$import(./modules/mock-consumer-api)",
@@ -202,7 +202,6 @@ export const FULL_SPEC: any = {
           "policies": {
             "inbound": [
               "partner-api-key-auth",
-              "request-audit",
               "partner-entitlements",
               "tier-rate-limit",
               "xsd-request-validation"
@@ -403,7 +402,7 @@ export const FULL_SPEC: any = {
         ],
         "x-zuplo-route": {
           "label": "Get application status",
-          "corsPolicy": "anything-goes",
+          "corsPolicy": "partner-console",
           "handler": {
             "export": "default",
             "module": "$import(./modules/mock-consumer-api)",
@@ -412,7 +411,6 @@ export const FULL_SPEC: any = {
           "policies": {
             "inbound": [
               "partner-api-key-auth",
-              "request-audit",
               "partner-entitlements",
               "tier-rate-limit"
             ],
@@ -600,7 +598,7 @@ export const FULL_SPEC: any = {
         ],
         "x-zuplo-route": {
           "label": "Get collateral details",
-          "corsPolicy": "anything-goes",
+          "corsPolicy": "partner-console",
           "handler": {
             "export": "default",
             "module": "$import(./modules/mock-consumer-api)",
@@ -609,7 +607,6 @@ export const FULL_SPEC: any = {
           "policies": {
             "inbound": [
               "partner-api-key-auth",
-              "request-audit",
               "partner-entitlements",
               "tier-rate-limit"
             ],
@@ -794,7 +791,7 @@ export const FULL_SPEC: any = {
         ],
         "x-zuplo-route": {
           "label": "Add protection products",
-          "corsPolicy": "anything-goes",
+          "corsPolicy": "partner-console",
           "handler": {
             "export": "default",
             "module": "$import(./modules/mock-consumer-api)",
@@ -803,7 +800,6 @@ export const FULL_SPEC: any = {
           "policies": {
             "inbound": [
               "partner-api-key-auth",
-              "request-audit",
               "partner-entitlements",
               "tier-rate-limit",
               "xsd-request-validation"
@@ -1001,7 +997,7 @@ export const FULL_SPEC: any = {
         ],
         "x-zuplo-route": {
           "label": "Submit settlement details",
-          "corsPolicy": "anything-goes",
+          "corsPolicy": "partner-console",
           "handler": {
             "export": "default",
             "module": "$import(./modules/mock-consumer-api)",
@@ -1010,7 +1006,6 @@ export const FULL_SPEC: any = {
           "policies": {
             "inbound": [
               "partner-api-key-auth",
-              "request-audit",
               "partner-entitlements",
               "tier-rate-limit",
               "xsd-request-validation"
@@ -1203,7 +1198,7 @@ export const FULL_SPEC: any = {
         ],
         "x-zuplo-route": {
           "label": "Get credit decision (internal)",
-          "corsPolicy": "anything-goes",
+          "corsPolicy": "partner-console",
           "handler": {
             "export": "default",
             "module": "$import(./modules/mock-consumer-api)",
@@ -1212,7 +1207,6 @@ export const FULL_SPEC: any = {
           "policies": {
             "inbound": [
               "partner-api-key-auth",
-              "request-audit",
               "partner-entitlements",
               "tier-rate-limit"
             ],

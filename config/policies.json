@@ -66,24 +66,36 @@
           "issuer": "https://auth.zuplo.site/"
         }
       }
-    },
+    }
+  ],
+  "corsPolicies": [
     {
-      "name": "request-audit",
-      "policyType": "audit-log-inbound",
-      "handler": {
-        "export": "AuditLogInboundPolicy",
-        "module": "$import(@zuplo/runtime)",
-        "options": {
-          "eventTypeBase": "com.zuplo.api",
-          "include": {
-            "geolocation": false,
-            "ipAddress": false,
-            "queryParams": true,
-            "user": true
-          },
-          "samplingRate": 1
-        }
-      }
+      "name": "partner-console",
+      "allowedOrigins": [
+        "*"
+      ],
+      "allowedMethods": [
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "OPTIONS"
+      ],
+      "allowedHeaders": [
+        "*"
+      ],
+      "exposeHeaders": [
+        "zp-rid",
+        "X-ML-Deprecation-Warning",
+        "X-ML-Version-Mismatch",
+        "X-ML-Lender",
+        "X-ML-Environment",
+        "X-ML-Schema-Version",
+        "Retry-After"
+      ],
+      "maxAge": 600,
+      "allowCredentials": false
     }
   ]
 }

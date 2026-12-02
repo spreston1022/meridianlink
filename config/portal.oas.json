@@ -459,6 +459,45 @@
           }
         }
       }
+    },
+    "/portal/logs/{requestId}": {
+      "get": {
+        "operationId": "getRequestLog",
+        "summary": "One request's gateway log lines (owner or staff)",
+        "description": "One request's gateway log lines (owner or staff)",
+        "tags": [
+          "Partner Portal"
+        ],
+        "x-zuplo-route": {
+          "label": "One request's gateway log lines (owner or staff)",
+          "corsPolicy": "anything-goes",
+          "handler": {
+            "export": "getRequestLog",
+            "module": "$import(./modules/partner-logs)",
+            "options": {}
+          },
+          "policies": {
+            "inbound": [
+              "portal-user-auth"
+            ]
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
     }
   }
 }
