@@ -3,25 +3,32 @@
   "title": "MeridianLink Consumer API",
   "description": "XML APIs for submitting and servicing consumer loan applications. Generated from the Consumer service XSD and sample payloads.",
   "xsd": "consumer-api.xsd",
-  "previousXsd": "history/consumer-api.v1.1.xsd",
+  "previousXsd": "history/consumer-api.v1.2.xsd",
   "categories": [
     {
       "id": "auto-lead-gen",
       "name": "Auto Lead Gen",
       "description": "Submit vehicle loan leads and track their status.",
-      "loanTypes": ["VL"]
+      "loanTypes": [
+        "VL"
+      ]
     },
     {
       "id": "real-estate-settlement",
       "name": "Real Estate Settlement Services",
       "description": "Title, closing and settlement for home equity and mortgage loans.",
-      "loanTypes": ["HE", "ML"]
+      "loanTypes": [
+        "HE",
+        "ML"
+      ]
     },
     {
       "id": "auto-insurance-protection",
       "name": "Auto Insurance and Protection",
       "description": "GAP, service contracts and credit insurance on vehicle loans.",
-      "loanTypes": ["VL"]
+      "loanTypes": [
+        "VL"
+      ]
     }
   ],
   "operations": [
@@ -31,9 +38,18 @@
       "path": "/consumer/v1/lenders/{lenderId}/applications/vehicle",
       "summary": "Submit vehicle loan application",
       "tag": "Applications",
-      "request": { "element": "VehicleLoanApplicationRequest", "sample": "samples/submit-vehicle-application.request.xml" },
-      "response": { "element": "ApplicationSubmitResponse", "sample": "samples/submit-vehicle-application.response.xml", "status": 201 },
-      "categories": ["auto-lead-gen"]
+      "request": {
+        "element": "VehicleLoanApplicationRequest",
+        "sample": "samples/submit-vehicle-application.request.xml"
+      },
+      "response": {
+        "element": "ApplicationSubmitResponse",
+        "sample": "samples/submit-vehicle-application.response.xml",
+        "status": 201
+      },
+      "categories": [
+        "auto-lead-gen"
+      ]
     },
     {
       "operationId": "getApplicationStatus",
@@ -41,8 +57,15 @@
       "path": "/consumer/v1/lenders/{lenderId}/applications/{applicationId}/status",
       "summary": "Get application status",
       "tag": "Applications",
-      "response": { "element": "ApplicationStatusResponse", "sample": "samples/get-application-status.response.xml" },
-      "categories": ["auto-lead-gen", "real-estate-settlement", "auto-insurance-protection"]
+      "response": {
+        "element": "ApplicationStatusResponse",
+        "sample": "samples/get-application-status.response.xml"
+      },
+      "categories": [
+        "auto-lead-gen",
+        "real-estate-settlement",
+        "auto-insurance-protection"
+      ]
     },
     {
       "operationId": "getCollateral",
@@ -50,8 +73,14 @@
       "path": "/consumer/v1/lenders/{lenderId}/applications/{applicationId}/collateral",
       "summary": "Get collateral details",
       "tag": "Collateral",
-      "response": { "element": "CollateralResponse", "sample": "samples/get-collateral.response.xml" },
-      "categories": ["real-estate-settlement", "auto-insurance-protection"]
+      "response": {
+        "element": "CollateralResponse",
+        "sample": "samples/get-collateral.response.xml"
+      },
+      "categories": [
+        "real-estate-settlement",
+        "auto-insurance-protection"
+      ]
     },
     {
       "operationId": "addProtectionProducts",
@@ -59,9 +88,17 @@
       "path": "/consumer/v1/lenders/{lenderId}/applications/{applicationId}/protection-products",
       "summary": "Add protection products",
       "tag": "Protection Products",
-      "request": { "element": "ProtectionProductsRequest", "sample": "samples/add-protection-products.request.xml" },
-      "response": { "element": "ProtectionProductsResponse", "sample": "samples/add-protection-products.response.xml" },
-      "categories": ["auto-insurance-protection"]
+      "request": {
+        "element": "ProtectionProductsRequest",
+        "sample": "samples/add-protection-products.request.xml"
+      },
+      "response": {
+        "element": "ProtectionProductsResponse",
+        "sample": "samples/add-protection-products.response.xml"
+      },
+      "categories": [
+        "auto-insurance-protection"
+      ]
     },
     {
       "operationId": "submitSettlement",
@@ -69,9 +106,17 @@
       "path": "/consumer/v1/lenders/{lenderId}/applications/{applicationId}/settlement",
       "summary": "Submit settlement details",
       "tag": "Settlement",
-      "request": { "element": "SettlementRequest", "sample": "samples/submit-settlement.request.xml" },
-      "response": { "element": "SettlementResponse", "sample": "samples/submit-settlement.response.xml" },
-      "categories": ["real-estate-settlement"]
+      "request": {
+        "element": "SettlementRequest",
+        "sample": "samples/submit-settlement.request.xml"
+      },
+      "response": {
+        "element": "SettlementResponse",
+        "sample": "samples/submit-settlement.response.xml"
+      },
+      "categories": [
+        "real-estate-settlement"
+      ]
     },
     {
       "operationId": "getCreditDecision",
@@ -79,7 +124,10 @@
       "path": "/consumer/v1/lenders/{lenderId}/applications/{applicationId}/decision",
       "summary": "Get credit decision (internal)",
       "tag": "Underwriting",
-      "response": { "element": "CreditDecisionResponse", "sample": "samples/get-credit-decision.response.xml" },
+      "response": {
+        "element": "CreditDecisionResponse",
+        "sample": "samples/get-credit-decision.response.xml"
+      },
       "categories": []
     }
   ]
