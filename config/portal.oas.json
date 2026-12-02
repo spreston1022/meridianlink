@@ -498,6 +498,62 @@
           }
         ]
       }
+    },
+    "/portal/tickets": {
+      "get": {
+        "operationId": "listMyTickets",
+        "summary": "Support tickets for the signed-in partner",
+        "description": "Support tickets for the signed-in partner.",
+        "tags": [
+          "Partner Portal"
+        ],
+        "x-zuplo-route": {
+          "label": "Support tickets for the signed-in partner",
+          "corsPolicy": "anything-goes",
+          "handler": {
+            "export": "listMyTickets",
+            "module": "$import(./modules/support)",
+            "options": {}
+          },
+          "policies": {
+            "inbound": [
+              "portal-user-auth"
+            ]
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "operationId": "openTicket",
+        "summary": "Open a support ticket",
+        "description": "Open a support ticket.",
+        "tags": [
+          "Partner Portal"
+        ],
+        "x-zuplo-route": {
+          "label": "Open a support ticket",
+          "corsPolicy": "anything-goes",
+          "handler": {
+            "export": "openTicket",
+            "module": "$import(./modules/support)",
+            "options": {}
+          },
+          "policies": {
+            "inbound": [
+              "portal-user-auth"
+            ]
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   }
 }

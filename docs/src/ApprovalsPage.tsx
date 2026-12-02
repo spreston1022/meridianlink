@@ -118,6 +118,10 @@ function RequestRow({ r, onChange }: { r: Membership; onChange: () => void }) {
           <div className="mb-2 mt-4 font-medium">
             Docs to enable <span className="font-normal text-muted-foreground">· knowledge-base articles served to this partner by the gateway</span>
           </div>
+          <p className="mb-2 text-xs text-muted-foreground">
+            Articles tagged <b>KB</b> stay in MeridianLink's existing knowledge base (Notion in this demo, Salesforce in production).
+            Client-facing ones are shared only when you tick them; partner-only ones are on by default.
+          </p>
           <div className="flex flex-wrap gap-2">
             {catalog.map((c) => (
               <label key={c.slug} className={`flex items-center gap-1 rounded-md border px-2 py-1 text-xs ${docs.includes(c.slug) ? "border-primary" : ""}`}>
@@ -132,6 +136,14 @@ function RequestRow({ r, onChange }: { r: Membership; onChange: () => void }) {
                 />
                 {c.title}
                 {(c as any).kind === "pdf" && <span className="rounded bg-muted px-1 text-[10px] uppercase">pdf</span>}
+                {c.source === "notion" && (
+                  <span
+                    className="rounded bg-muted px-1 text-[10px] uppercase"
+                    title={`Lives in MeridianLink's existing knowledge base (Notion stands in for Salesforce). ${c.audience ?? ""}`}
+                  >
+                    KB · {c.audience === "Partner-only" ? "partner-only" : "client-facing"}
+                  </span>
+                )}
                 {r.suggestedDocs.includes(c.slug) && <span className="text-muted-foreground">· default</span>}
               </label>
             ))}

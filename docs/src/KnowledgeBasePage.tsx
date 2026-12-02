@@ -12,8 +12,13 @@ import { Head, Markdown, Spinner } from "zudoku/components";
 import { useZudoku } from "zudoku/hooks";
 import { findPersona, GATEWAY_URL, previewHeaders, usePartner, usePortalApi } from "./partner-context";
 
-type DocRef = { slug: string; kind?: "article" | "pdf"; title: string };
-type Doc = DocRef & { markdown: string };
+type DocRef = { slug: string; kind?: "article" | "pdf" | "external"; title: string; source?: string; audience?: string; topic?: string };
+type Doc = DocRef & { markdown: string; sourceUrl?: string };
+
+const GROUPS = [
+  { source: "portal", label: "Partner documentation", hint: "Hosted in the portal" },
+  { source: "notion", label: "MeridianLink knowledge base", hint: "Shared from the existing KB" },
+];
 
 const currentSlug = () => (typeof window === "undefined" ? "" : decodeURIComponent(window.location.hash.slice(1)));
 
@@ -99,20 +104,29 @@ export function KnowledgeBasePage() {
 
       {docs && docs.length > 0 && (
         <div className="grid gap-8 lg:grid-cols-[220px_1fr]">
-          <nav className="text-sm lg:sticky lg:top-24 lg:self-start">
-            <ul className="space-y-1">
-              {docs.map((d) => (
-                <li key={d.slug}>
-                  <a
-                    href={`#${d.slug}`}
-                    className={`block rounded px-2 py-1 ${d.slug === active?.slug ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground"}`}
-                  >
-                    {d.title}
-                    {d.kind === "pdf" && <span className="ml-1 rounded bg-muted px-1 text-[10px] uppercase">pdf</span>}
-                  </a>
-                </li>
-              ))}
-            </ul>
+          <nav className="space-y-5 text-sm lg:sticky lg:top-36 lg:self-start">
+            {GROUPS.map((g) => {
+              const items = docs.filter((d) => (d.source ?? "portal") === g.source);
+              if (!items.length) return null;
+              return (
+                <div key={g.source}>
+                  <div className="mb-1 px-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{g.label}</div>
+                  <ul className="space-y-1">
+                    {items.map((d) => (
+                      <li key={d.slug}>
+                        <a
+                          href={`#${d.slug}`}
+                          className={`block rounded px-2 py-1 ${d.slug === active?.slug ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground"}`}
+                        >
+                          {d.title}
+                          {d.kind === "pdf" && <span className="ml-1 rounded bg-muted px-1 text-[10px] uppercase">pdf</span>}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
           </nav>
           <article className="min-w-0">
             {!doc ? (
@@ -122,6 +136,30 @@ export function KnowledgeBasePage() {
             ) : (
               <>
                 <h2 className="mb-4 text-2xl font-semibold">{doc.title}</h2>
+                {doc.kind === "external" && (
+                  <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md border bg-muted/40 px-4 py-3 text-sm">
+                    <div>
+                      <div className="font-medium">
+                        From the MeridianLink knowledge base{doc.audience ? ` · ${doc.audience}` : ""}
+                      </div>
+                      <div className="text-muted-foreground">
+                        Shown here by the gateway because MeridianLink shared it with you. The original stays in the knowledge base
+                        (Notion in this demo, Salesforce in production) and isn't copied into the portal.
+                      </div>
+                    </div>
+                    {doc.sourceUrl && (
+                      <a
+                        className="whitespace-nowrap rounded-full border px-3 py-1 text-sm hover:bg-muted"
+                        href={doc.sourceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        title="Redirect option: opens the article in the knowledge base itself, behind its own sign-in (SSO in production)."
+                      >
+                        Open in knowledge base ↗
+                      </a>
+                    )}
+                  </div>
+                )}
                 {doc.kind === "pdf" ? (
                   pdfUrl ? (
                     <div className="space-y-2">

@@ -15,7 +15,8 @@ import {
 import { CATEGORIES, OPERATIONS } from "./generated/catalog";
 import { audit } from "./audit";
 import { specFor } from "./spec-filter";
-import { cleanDocs, defaultDocs, DOC_CATALOG, encodeDocs, listFor, pdfFor, Reader, renderFor, storedDocs } from "./docs-access";
+import { cleanDocs, defaultDocs, docCatalog, encodeDocs, externalFor, listFor, pdfFor, Reader, refreshKb, renderFor, storedDocs } from "./docs-access";
+import { articleMarkdown } from "./notion";
 import {
   createMembership,
   getMembership,
@@ -129,13 +130,14 @@ function view(m: Membership, includeHistory = false) {
 // GET /portal/me
 // ---------------------------------------------------------------------------
 export async function getMe(request: ZuploRequest, context: ZuploContext) {
+  await refreshKb();
   const me = await identify(request);
   const memberships = me.email ? await listMemberships(me.email) : [];
   return json({
     identity: me,
     registry: registryMode(),
     categories: CATEGORIES.map((c) => ({ ...c, sandboxTemplate: SANDBOX_TEMPLATES[c.id] })),
-    docCatalog: DOC_CATALOG,
+    docCatalog: docCatalog(),
     // Partner-facing APIs from the service manifest (internal ones excluded).
     operationCatalog: Object.entries(OPERATIONS)
       .filter(([, r]) => r.categories.length > 0)
@@ -207,6 +209,7 @@ async function requireAdmin(request: ZuploRequest, context: ZuploContext) {
 }
 
 export async function listAccessRequests(request: ZuploRequest, context: ZuploContext) {
+  await refreshKb();
   const { error } = await requireAdmin(request, context);
   if (error) return error;
   const all = await listMemberships();
@@ -239,6 +242,7 @@ function provisionLenderFromTemplate(m: Membership) {
 }
 
 export async function approveAccessRequest(request: ZuploRequest, context: ZuploContext) {
+  await refreshKb();
   const { me, error } = await requireAdmin(request, context);
   if (error) return error;
   const m = await getMembership(request.params.id);
@@ -298,6 +302,7 @@ export async function approveAccessRequest(request: ZuploRequest, context: Zuplo
 }
 
 export async function updateTier(request: ZuploRequest, context: ZuploContext) {
+  await refreshKb();
   const { me, error } = await requireAdmin(request, context);
   if (error) return error;
   const m = await getMembership(request.params.id);
@@ -431,6 +436,7 @@ export async function getMySpec(request: ZuploRequest, context: ZuploContext) {
 // Knowledge base: GET /portal/docs and GET /portal/docs/{slug}
 // ---------------------------------------------------------------------------
 async function readerFor(request: ZuploRequest): Promise<Reader> {
+  await refreshKb();
   const me = await identify(request);
   const h = (k: string) => request.headers.get(k);
   // Staff "preview as": honoured only for MeridianLink staff.
@@ -465,6 +471,31 @@ export async function listMyDocs(request: ZuploRequest, context: ZuploContext) {
 
 export async function getMyDoc(request: ZuploRequest, context: ZuploContext) {
   const reader = await readerFor(request);
+  const external = externalFor(request.params.slug, reader);
+  if (external) {
+    // Content stays in MeridianLink's existing knowledge base; the gateway checks
+    // access, then reads it on the partner's behalf ("embedded"). sourceUrl is
+    // the "redirect" option: open the original, behind that system's own sign-in.
+    try {
+      const markdown = await articleMarkdown(external.pageId);
+      return new Response(
+        JSON.stringify({
+          slug: external.slug,
+          kind: "external",
+          source: "notion",
+          title: external.title,
+          audience: external.audience,
+          topic: external.topic,
+          sourceUrl: external.url,
+          markdown,
+        }),
+        { headers: noStore },
+      );
+    } catch (e) {
+      context.log.error({ event: "ml.notion.article_failed", error: String(e) });
+      return HttpProblems.badGateway(request, context, { detail: "The knowledge base is unavailable right now." });
+    }
+  }
   const doc = renderFor(request.params.slug, reader);
   if (!doc) {
     return HttpProblems.forbidden(request, context, { detail: "This article isn't enabled for your account." });

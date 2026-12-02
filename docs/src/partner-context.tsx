@@ -65,7 +65,17 @@ export interface Me {
   identity: { sub: string; email: string; name?: string; isAdmin: boolean };
   registry: string;
   categories: Category[];
-  docCatalog: { slug: string; title: string; defaults?: { hideFromCompetitors?: boolean } }[];
+  docCatalog: {
+    slug: string;
+    title: string;
+    kind?: string;
+    /** "portal" (hosted in the portal) or "notion" (MeridianLink's existing knowledge base). */
+    source?: string;
+    audience?: string;
+    topic?: string;
+    summary?: string;
+    defaults?: { hideFromCompetitors?: boolean; optIn?: boolean };
+  }[];
   operationCatalog?: { id: string; summary: string; categories: string[] }[];
   memberships: Membership[];
 }
@@ -149,6 +159,8 @@ export function previewHeaders(p: Persona | null): Record<string, string> {
     "x-ml-preview-category": p.categories[0] ?? "",
   };
   if (p.docs) h["x-ml-preview-docs"] = p.docs.join(",");
+  // Real approved partners: lets the gateway act as that partner (e.g. support tickets).
+  if (p.id.startsWith("req:")) h["x-ml-preview-partner"] = p.id.slice(4);
   return h;
 }
 const readPreview = () => {
