@@ -1,0 +1,74 @@
+/*
+ * MeridianLink look for the partner portal POC.
+ * Navy (#004268) is the brand base, with the logo's cyan and green as accents,
+ * Roboto throughout, light-weight headings and uppercase pill buttons, after
+ * meridianlink.com. Colors are set in zudoku.config.tsx (theme.light/dark).
+ */
+
+:root {
+  --ml-navy: #004268;
+  --ml-blue: #0061a4;
+  --ml-cyan: #00a3d9;
+  --ml-green: #6dc067;
+  --ml-slate: #727d82;
+}
+
+/* Thin brand line under the header, in the logo's cyan-to-green. */
+header {
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  position: relative;
+}
+header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--ml-cyan), var(--ml-green));
+}
+
+/* MeridianLink sets large headings in a regular weight. */
+h1 {
+  font-weight: 400 !important;
+  letter-spacing: -0.01em;
+}
+h2,
+h3 {
+  font-weight: 500 !important;
+}
+
+/* Pill buttons with uppercase labels, like "Schedule a demo". */
+main .group\/button:is(.h-7, .h-8, .h-9) {
+  border-radius: 999px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 500;
+  font-size: 0.8rem;
+  padding-inline: 1.15rem;
+}
+
+/* Home page hero band (see src/HomePage.tsx). */
+.ml-hero {
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(0, 163, 217, 0.35) 0%, rgba(0, 163, 217, 0) 55%),
+    linear-gradient(135deg, var(--ml-navy) 0%, #00365a 100%);
+  color: #fff;
+}
+.ml-hero .ml-eyebrow {
+  color: #8fdcf5;
+}
+.ml-hero p {
+  color: rgba(255, 255, 255, 0.85);
+}
+.ml-hero .group\/button {
+  background: #fff;
+  color: var(--ml-navy);
+  border-color: #fff;
+}
+.ml-hero .group\/button.ml-ghost {
+  background: transparent;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+}
