@@ -33,6 +33,7 @@ export interface PartnerMetadata {
   requestedAt: string;
   apis: string; // comma-separated operationIds the partner requested
   operations: string; // comma-separated operationIds MeridianLink approved (enforced)
+  docs?: string; // knowledge-base articles enabled ("" = default rules, "none" = none)
   whitelistUrls: string;
   uiAccess: "none" | "requested" | "approved" | "denied";
   ndaAcceptedAt: string;

@@ -12,7 +12,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { Head, Markdown, Spinner } from "zudoku/components";
-import { PERSONAS, usePartner, usePortalApi } from "./partner-context";
+import { findPersona, previewHeaders, usePartner, usePortalApi } from "./partner-context";
 import { OP_LABELS, Panel, Pill } from "./ui";
 
 type Param = { name: string; in: string; required?: boolean; description?: string; example?: string; schema?: any };
@@ -175,16 +175,12 @@ export function ApiReferencePage() {
 
   // Staff "preview as": ask the gateway for that partner's view. The gateway
   // only honours these headers for MeridianLink staff.
-  const persona = previewId ? PERSONAS.find((p) => p.id === previewId) ?? null : null;
+  const persona = findPersona(previewId);
 
   useEffect(() => {
     setSpec(null);
     setError(null);
-    const headers: Record<string, string> = {};
-    if (persona) {
-      headers["x-ml-preview-operations"] = persona.operations.join(",");
-      headers["x-ml-preview-loan-type"] = persona.loanTypes[0] ?? "VL";
-    }
+    const headers = previewHeaders(persona);
     api<Spec>("/portal/openapi.json", { headers }).then(setSpec, (e) => setError(e.message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewId]);

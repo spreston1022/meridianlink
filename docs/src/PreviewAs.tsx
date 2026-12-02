@@ -1,5 +1,5 @@
 /** Header control: role badge for partners, "preview as partner" for MeridianLink staff. */
-import { PERSONAS, partnerStore, usePartner } from "./partner-context";
+import { findPersona, PERSONAS, partnerStore, usePartner } from "./partner-context";
 
 export function PreviewAs() {
   const { me, previewId, effective } = usePartner();
@@ -24,6 +24,9 @@ export function PreviewAs() {
         onChange={(e) => partnerStore.setPreview(e.target.value || null)}
       >
         <option value="">MeridianLink admin (everything)</option>
+        {previewId?.startsWith("req:") && findPersona(previewId) && (
+          <option value={previewId}>{findPersona(previewId)!.label}</option>
+        )}
         {PERSONAS.map((p) => (
           <option key={p.id} value={p.id}>
             {p.label}

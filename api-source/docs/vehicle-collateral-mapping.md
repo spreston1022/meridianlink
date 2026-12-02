@@ -1,8 +1,12 @@
 ---
 title: Vehicle collateral mapping
+order: 2
+categories: []
+loanTypes: [VL]
+hideFromCompetitors: false
 ---
 
-_Visible only to partners approved for **Vehicle Loan (VL)** integrations._
+How your fields map to the vehicle collateral elements in the Consumer API.
 
 | Your field | XSD element | Notes |
 | --- | --- | --- |

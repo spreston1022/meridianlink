@@ -4,6 +4,7 @@ import { HomePage } from "./src/HomePage";
 import { OnboardingPage } from "./src/OnboardingPage";
 import { PartnerContextLoader } from "./src/partner-context";
 import { ApiReferencePage } from "./src/ApiReferencePage";
+import { KnowledgeBasePage } from "./src/KnowledgeBasePage";
 import { PreviewAs } from "./src/PreviewAs";
 import { Restricted } from "./src/Restricted";
 import { TrainingComplete } from "./src/TrainingComplete";
@@ -73,15 +74,13 @@ const config: ZudokuConfig = {
       ],
     },
     {
-      type: "category",
+      // Articles are served per partner by the gateway (enabled on the
+      // Approvals page), so they never ship in the public site bundle.
+      type: "custom-page",
+      path: "/kb",
       label: "Knowledge Base",
+      element: <KnowledgeBasePage />,
       display: "auth",
-      items: [
-        "kb/platform-overview",
-        { type: "doc", file: "kb/vehicle-collateral-mapping", display: () => !!(globalThis as any).__mlCan?.seeLoanType("VL") },
-        { type: "doc", file: "kb/settlement-fee-codes", display: () => !!(globalThis as any).__mlCan?.seeCategory("real-estate-settlement") },
-        { type: "doc", file: "kb/2027-roadmap", display: () => !!(globalThis as any).__mlCan?.seeCompetitorRestricted() },
-      ],
     },
     {
       type: "category",
@@ -104,13 +103,7 @@ const config: ZudokuConfig = {
     "/validation/*": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/api/*": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/reference": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
-    "/kb/platform-overview": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
-    "/kb/vehicle-collateral-mapping": ({ auth, reasonCode }: any) =>
-      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeLoanType("VL") ? true : reasonCode.FORBIDDEN,
-    "/kb/settlement-fee-codes": ({ auth, reasonCode }: any) =>
-      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeCategory("real-estate-settlement") ? true : reasonCode.FORBIDDEN,
-    "/kb/2027-roadmap": ({ auth, reasonCode }: any) =>
-      !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeCompetitorRestricted() ? true : reasonCode.FORBIDDEN,
+    "/kb": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/admin/*": ({ auth, reasonCode }: any) =>
       !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.admin() ? true : reasonCode.FORBIDDEN,
   },

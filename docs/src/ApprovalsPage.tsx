@@ -7,7 +7,8 @@
  */
 import { useEffect, useState } from "react";
 import { Button, Head } from "zudoku/components";
-import { Membership, usePartner, usePortalApi } from "./partner-context";
+import { useNavigate } from "zudoku/router";
+import { Membership, partnerStore, usePartner, usePortalApi } from "./partner-context";
 import { fmt, OP_LABELS, OpPicker, Panel, Pill, statusTone } from "./ui";
 
 const TIER_LIMITS: Record<string, string> = { sandbox: "30 req/min", pilot: "120 req/min", production: "600 req/min" };
@@ -20,6 +21,34 @@ function RequestRow({ r, onChange }: { r: Membership; onChange: () => void }) {
   const enabled = r.status === "approved" ? r.entitledOperations : [];
   const [ops, setOps] = useState<string[]>(r.status === "approved" ? r.entitledOperations : r.apis);
   const opsChanged = [...ops].sort().join() !== [...enabled].sort().join();
+
+  // Knowledge-base articles: pre-ticked from the default rules, override freely.
+  const { me } = usePartner();
+  const catalog = me?.docCatalog ?? [];
+  const [docs, setDocs] = useState<string[]>(r.docs);
+  const [docsTouched, setDocsTouched] = useState(false);
+  const docsChanged = r.status === "approved" && [...docs].sort().join() !== [...r.docs].sort().join();
+  const toggleCompetitor = (on: boolean) => {
+    setCompetitor(on);
+    // Until the approver edits the list, keep following the default rules.
+    if (!docsTouched) {
+      setDocs(on ? docs.filter((d) => !catalog.find((c) => c.slug === d)?.defaults?.hideFromCompetitors) : r.suggestedDocs);
+    }
+  };
+  const navigate = useNavigate();
+  const preview = () => {
+    partnerStore.previewRequest({
+      id: `req:${r.id}`,
+      label: `${r.partnerName} · this request (preview)`,
+      partnerName: r.partnerName,
+      categories: [r.category],
+      loanTypes: r.loanTypes,
+      competitor,
+      operations: ops,
+      docs,
+    });
+    navigate("/reference");
+  };
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -81,6 +110,33 @@ function RequestRow({ r, onChange }: { r: Membership; onChange: () => void }) {
             APIs to enable <span className="font-normal text-muted-foreground">· enforced by the gateway and used to build this partner's API reference</span>
           </div>
           <OpPicker value={ops} onChange={setOps} highlight={r.apis} highlightLabel="requested" disabled={busy} />
+
+          <div className="mb-2 mt-4 font-medium">
+            Docs to enable <span className="font-normal text-muted-foreground">· knowledge-base articles served to this partner by the gateway</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {catalog.map((c) => (
+              <label key={c.slug} className={`flex items-center gap-1 rounded-md border px-2 py-1 text-xs ${docs.includes(c.slug) ? "border-primary" : ""}`}>
+                <input
+                  type="checkbox"
+                  disabled={busy}
+                  checked={docs.includes(c.slug)}
+                  onChange={(e) => {
+                    setDocsTouched(true);
+                    setDocs(e.target.checked ? [...docs, c.slug] : docs.filter((d) => d !== c.slug));
+                  }}
+                />
+                {c.title}
+                {r.suggestedDocs.includes(c.slug) && <span className="text-muted-foreground">· default</span>}
+              </label>
+            ))}
+          </div>
+          <div className="mt-3">
+            <Button variant="outline" size="sm" onClick={preview}>
+              Preview as this partner
+            </Button>
+            <span className="ml-2 text-xs text-muted-foreground">Shows the APIs and docs ticked above, before you save.</span>
+          </div>
         </div>
       )}
 
@@ -92,7 +148,7 @@ function RequestRow({ r, onChange }: { r: Membership; onChange: () => void }) {
           </select>
         </label>
         <label className="flex items-center gap-1">
-          <input type="checkbox" checked={competitor} onChange={(e) => setCompetitor(e.target.checked)} /> Competitor
+          <input type="checkbox" checked={competitor} onChange={(e) => toggleCompetitor(e.target.checked)} /> Competitor
         </label>
         {r.status === "pending" && r.uiAccess === "requested" && (
           <label className="flex items-center gap-1">
@@ -103,7 +159,7 @@ function RequestRow({ r, onChange }: { r: Membership; onChange: () => void }) {
         {r.status === "pending" && (
           <>
             <Button variant="outline" disabled={busy} onClick={() => act("/reject", "POST", { reason: "Not a fit at this time" })}>Reject</Button>
-            <Button disabled={busy || ops.length === 0} onClick={() => act("/approve", "POST", { tier, competitor, approveUi, operations: ops })}>
+            <Button disabled={busy || ops.length === 0} onClick={() => act("/approve", "POST", { tier, competitor, approveUi, operations: ops, docs })}>
               Approve &amp; provision sandbox
             </Button>
           </>
@@ -112,8 +168,8 @@ function RequestRow({ r, onChange }: { r: Membership; onChange: () => void }) {
           <>
             <Button variant="outline" disabled={busy} onClick={() => act("", "PATCH", { status: "revoked" })}>Revoke</Button>
             <Button
-              disabled={busy || ops.length === 0 || (tier === r.tier && competitor === r.competitor && !opsChanged)}
-              onClick={() => act("", "PATCH", { tier, competitor, operations: ops })}
+              disabled={busy || ops.length === 0 || (tier === r.tier && competitor === r.competitor && !opsChanged && !docsChanged)}
+              onClick={() => act("", "PATCH", { tier, competitor, operations: ops, docs })}
             >
               Save entitlement change
             </Button>
@@ -184,7 +240,7 @@ export function ApprovalsPage() {
       {data && rows.length === 0 && <div className="rounded-md border p-8 text-center text-muted-foreground">No {filter} requests.</div>}
       <div className="space-y-4">
         {rows.map((r) => (
-          <RequestRow key={r.id + r.status + (r.tier ?? "") + r.entitledOperations.join()} r={r} onChange={load} />
+          <RequestRow key={r.id + r.status + (r.tier ?? "") + r.entitledOperations.join() + r.docs.join()} r={r} onChange={load} />
         ))}
       </div>
       {data && (

@@ -1,8 +1,12 @@
 ---
 title: Settlement fee codes
+order: 3
+categories: [real-estate-settlement]
+loanTypes: []
+hideFromCompetitors: false
 ---
 
-_Visible only to **Real Estate Settlement Services** partners._
+Fee codes accepted in `SettlementRequest/Fees/Fee/Code`.
 
 | Code | Description |
 | --- | --- |

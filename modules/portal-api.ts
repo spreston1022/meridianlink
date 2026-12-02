@@ -15,6 +15,7 @@ import {
 import { CATEGORIES, OPERATIONS } from "./generated/catalog";
 import { audit } from "./audit";
 import { specFor } from "./spec-filter";
+import { cleanDocs, defaultDocs, DOC_CATALOG, encodeDocs, listFor, Reader, renderFor, storedDocs } from "./docs-access";
 import {
   createMembership,
   getMembership,
@@ -79,6 +80,12 @@ const cleanOps = (ops: unknown): string[] =>
 const approvedOps = (md: PartnerMetadata) =>
   list(md.operations).length ? list(md.operations) : categoryOps(md.category);
 
+const profileOf = (md: PartnerMetadata) => ({
+  category: md.category,
+  loanTypes: list(md.loanTypes),
+  competitor: md.competitor === "true",
+});
+
 function view(m: Membership, includeHistory = false) {
   const md = m.metadata;
   const category = CATEGORIES.find((c) => c.id === md.category);
@@ -99,6 +106,9 @@ function view(m: Membership, includeHistory = false) {
     requestedAt: md.requestedAt,
     apis: (md.apis || "").split(",").filter(Boolean),
     entitledOperations: md.status === "approved" ? entitledOps : [],
+    // Articles enabled for this partner, and what the default rules suggest.
+    docs: storedDocs(md.docs, profileOf(md)),
+    suggestedDocs: defaultDocs(profileOf(md)),
     whitelistUrls: (md.whitelistUrls || "").split(",").filter(Boolean),
     uiAccess: md.uiAccess,
     ndaAcceptedAt: md.ndaAcceptedAt || null,
@@ -121,6 +131,7 @@ export async function getMe(request: ZuploRequest, context: ZuploContext) {
     identity: me,
     registry: registryMode(),
     categories: CATEGORIES,
+    docCatalog: DOC_CATALOG,
     memberships: memberships.map((m) => view(m, true)),
   });
 }
@@ -224,13 +235,18 @@ export async function approveAccessRequest(request: ZuploRequest, context: Zuplo
   const requested = list(m.metadata.apis);
   const operations = b.operations !== undefined ? cleanOps(b.operations) : requested.length ? requested : categoryOps(m.metadata.category);
   if (!operations.length) return HttpProblems.badRequest(request, context, { detail: "Approve at least one API." });
+  const competitor = !!b.competitor;
+  const docs =
+    b.docs !== undefined
+      ? cleanDocs(b.docs)
+      : defaultDocs({ ...profileOf(m.metadata), competitor });
   const uiAccess = m.metadata.uiAccess === "requested" ? (b.approveUi === false ? "denied" : "approved") : m.metadata.uiAccess;
 
   let history = withHistory(m, {
     at: now,
     actor: me.email,
     action: "approved",
-    detail: `tier=${tier}; APIs: ${operations.join(", ")}; lender ${lender.lenderId} provisioned from template "${lender.template}"${uiAccess === "approved" ? "; UI access limited to own lender" : ""}`,
+    detail: `tier=${tier}; APIs: ${operations.join(", ")}; docs: ${docs.join(", ") || "none"}; lender ${lender.lenderId} provisioned from template "${lender.template}"${uiAccess === "approved" ? "; UI access limited to own lender" : ""}`,
   });
   const updated = await updateMembership(
     m.id,
@@ -243,6 +259,7 @@ export async function approveAccessRequest(request: ZuploRequest, context: Zuplo
       environment: tier === "production" ? "production" : "sandbox",
       uiAccess,
       operations: operations.join(","),
+      docs: encodeDocs(docs),
       history,
     },
     `${m.metadata.partnerName}: ${CATEGORIES.find((c) => c.id === m.metadata.category)?.name} · ${lender.lenderId} (${tier})`,
@@ -279,6 +296,17 @@ export async function updateTier(request: ZuploRequest, context: ZuploContext) {
       patch.operations = next.join(",");
       if (added.length) changes.push(`APIs granted: ${added.join(", ")}`);
       if (removed.length) changes.push(`APIs removed: ${removed.join(", ")}`);
+    }
+  }
+  if (b.docs !== undefined) {
+    const next = cleanDocs(b.docs);
+    const current = storedDocs(m.metadata.docs, profileOf(m.metadata));
+    const added = next.filter((d) => !current.includes(d));
+    const removed = current.filter((d) => !next.includes(d));
+    if (added.length || removed.length) {
+      patch.docs = encodeDocs(next);
+      if (added.length) changes.push(`docs granted: ${added.join(", ")}`);
+      if (removed.length) changes.push(`docs removed: ${removed.join(", ")}`);
     }
   }
   if (b.status === "revoked") {
@@ -366,4 +394,49 @@ export async function getMySpec(request: ZuploRequest, context: ZuploContext) {
       vary: "authorization",
     },
   });
+}
+
+// ---------------------------------------------------------------------------
+// Knowledge base: GET /portal/docs and GET /portal/docs/{slug}
+// ---------------------------------------------------------------------------
+async function readerFor(request: ZuploRequest): Promise<Reader> {
+  const me = await identify(request);
+  const h = (k: string) => request.headers.get(k);
+  // Staff "preview as": honoured only for MeridianLink staff.
+  if (me.isAdmin && h("x-ml-preview-loan-types") !== null) {
+    const loanTypes = (h("x-ml-preview-loan-types") ?? "").split(",").filter(Boolean);
+    const competitor = h("x-ml-preview-competitor") === "true";
+    const explicit = h("x-ml-preview-docs");
+    const docs =
+      explicit !== null
+        ? cleanDocs(explicit.split(","))
+        : defaultDocs({ category: h("x-ml-preview-category") ?? "", loanTypes, competitor });
+    return { isAdmin: false, docs, loanTypes, competitor };
+  }
+  if (me.isAdmin) return { isAdmin: true, docs: [], loanTypes: [], competitor: false };
+  const approved = me.email
+    ? (await listMemberships(me.email)).filter((m) => m.metadata.status === "approved")
+    : [];
+  return {
+    isAdmin: false,
+    docs: [...new Set(approved.flatMap((m) => storedDocs(m.metadata.docs, profileOf(m.metadata))))],
+    loanTypes: [...new Set(approved.flatMap((m) => list(m.metadata.loanTypes)))],
+    competitor: approved.some((m) => m.metadata.competitor === "true"),
+  };
+}
+
+const noStore = { "content-type": "application/json", "cache-control": "private, no-store", vary: "authorization" };
+
+export async function listMyDocs(request: ZuploRequest, context: ZuploContext) {
+  const reader = await readerFor(request);
+  return new Response(JSON.stringify({ docs: listFor(reader) }), { headers: noStore });
+}
+
+export async function getMyDoc(request: ZuploRequest, context: ZuploContext) {
+  const reader = await readerFor(request);
+  const doc = renderFor(request.params.slug, reader);
+  if (!doc) {
+    return HttpProblems.forbidden(request, context, { detail: "This article isn't enabled for your account." });
+  }
+  return new Response(JSON.stringify(doc), { headers: noStore });
 }

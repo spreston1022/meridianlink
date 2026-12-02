@@ -265,6 +265,74 @@
           }
         }
       }
+    },
+    "/portal/docs": {
+      "get": {
+        "operationId": "listMyDocs",
+        "summary": "Knowledge-base articles enabled for the signed-in user",
+        "description": "Knowledge-base articles enabled for the signed-in user.",
+        "tags": [
+          "Partner Portal"
+        ],
+        "x-zuplo-route": {
+          "label": "Knowledge-base articles enabled for the signed-in user",
+          "corsPolicy": "anything-goes",
+          "handler": {
+            "export": "listMyDocs",
+            "module": "$import(./modules/portal-api)",
+            "options": {}
+          },
+          "policies": {
+            "inbound": [
+              "portal-user-auth"
+            ]
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/portal/docs/{slug}": {
+      "get": {
+        "operationId": "getMyDoc",
+        "summary": "One knowledge-base article, rendered for the signed-in user",
+        "description": "One knowledge-base article, rendered for the signed-in user.",
+        "tags": [
+          "Partner Portal"
+        ],
+        "x-zuplo-route": {
+          "label": "One knowledge-base article, rendered for the signed-in user",
+          "corsPolicy": "anything-goes",
+          "handler": {
+            "export": "getMyDoc",
+            "module": "$import(./modules/portal-api)",
+            "options": {}
+          },
+          "policies": {
+            "inbound": [
+              "portal-user-auth"
+            ]
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
     }
   }
 }
