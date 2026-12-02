@@ -106,6 +106,7 @@ export function OnboardingPage() {
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState<string | null>(null);
 
   // Keep the draft in this browser so leaving for training doesn't wipe it.
   const [draftLoaded, setDraftLoaded] = useState(false);
@@ -154,6 +155,7 @@ export function OnboardingPage() {
   const submit = async () => {
     setSubmitting(true);
     setError(null);
+    setSubmitted(null);
     try {
       await api("/portal/access-requests", {
         method: "POST",
@@ -172,7 +174,9 @@ export function OnboardingPage() {
       }
       setNda(false);
       setSigner("");
+      setSubmitted(form.partnerName);
       set({ partnerName: "", lenderName: "", businessCase: "", whitelistUrls: "", uiAccess: false });
+      document.getElementById("your-access")?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -196,7 +200,12 @@ export function OnboardingPage() {
 
       {memberships.length > 0 && (
         <div className="mb-10 space-y-4">
-          <h2 className="text-xl font-semibold">Your access</h2>
+          <h2 id="your-access" className="scroll-mt-24 text-xl font-semibold">Your access</h2>
+          {submitted && (
+            <div className="rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
+              Request for <b>{submitted}</b> submitted. MeridianLink will review it; it's listed below as pending.
+            </div>
+          )}
           {memberships.map((m) => <MembershipCard key={m.id} m={m} />)}
         </div>
       )}
@@ -273,7 +282,12 @@ export function OnboardingPage() {
             <Button disabled={!ready || submitting} onClick={submit}>
               {submitting ? "Submitting…" : "Submit for MeridianLink approval"}
             </Button>
-            {!ready && <div className="text-xs text-muted-foreground">Complete steps 2–4 first.</div>}
+            {submitted && (
+              <div className="text-sm text-emerald-700 dark:text-emerald-300">
+                ✓ Request for <b>{submitted}</b> submitted. See <a className="underline" href="#your-access">Your access</a> above. Fill in the form again only to request another integration.
+              </div>
+            )}
+            {!ready && !submitted && <div className="text-xs text-muted-foreground">Complete steps 2–4 first.</div>}
           </div>
         </Step>
       </ol>
