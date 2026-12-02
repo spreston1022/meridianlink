@@ -247,19 +247,10 @@ if (typeof window !== "undefined" && !(window as any).__mlSpecFetch) {
         /* not signed in: the gateway answers 401 and the page asks to sign in */
       }
     }
-    // A staff "preview as" choice only applies once /portal/me confirms the
-    // viewer is staff, so wait for it before deciding which spec to ask for.
-    // Fetch it here rather than waiting on the header loader, which may only
-    // render after the API navigation (and so this request) has loaded.
-    if (state.previewId && !state.me && signer) {
-      try {
-        const res = await originalFetch(await signer(new Request(`${GATEWAY_URL}/portal/me`)));
-        if (res.ok) setState({ me: (await res.json()) as Me });
-      } catch {
-        /* fall through: no preview */
-      }
-    }
-    const persona = getEffective().previewing;
+    // Send the selected "preview as" persona straight from local state. The
+    // gateway honours it only for staff, so there's no need to wait for
+    // /portal/me (which loads later and caused a race).
+    const persona = state.previewId ? PERSONAS.find((p) => p.id === state.previewId) ?? null : null;
     if (persona) {
       req.headers.set("x-ml-preview-operations", persona.operations.join(","));
       req.headers.set("x-ml-preview-loan-type", persona.loanTypes[0] ?? "VL");
