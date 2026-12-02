@@ -2,7 +2,7 @@ import type { ZudokuConfig } from "zudoku";
 import { ApprovalsPage } from "./src/ApprovalsPage";
 import { HomePage } from "./src/HomePage";
 import { OnboardingPage } from "./src/OnboardingPage";
-import { PartnerContextLoader, SPEC_URL } from "./src/partner-context";
+import { PartnerContextLoader, SPEC_URL, specSignerPlugin } from "./src/partner-context";
 import { PreviewAs } from "./src/PreviewAs";
 import { Restricted } from "./src/Restricted";
 import { TrainingComplete } from "./src/TrainingComplete";
@@ -124,6 +124,8 @@ const config: ZudokuConfig = {
     path: "/reference",
     skipPreload: true,
   } as any],
+
+  plugins: [specSignerPlugin as any],
 
   slots: {
     "head-navigation-end": () => (

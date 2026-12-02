@@ -183,6 +183,17 @@ const setSigner = (s: Signer) => {
   signerReady();
 };
 
+/**
+ * Zudoku plugin that gives the spec fetch access to the viewer's login. It
+ * runs at startup, before any page or navigation loads (the API navigation
+ * itself waits on the spec, so a React component would mount too late).
+ */
+export const specSignerPlugin = {
+  initialize: (context: { signRequest: Signer }) => {
+    setSigner((req) => context.signRequest(req));
+  },
+};
+
 const isSpecRequest = (input: RequestInfo | URL) => {
   const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
   try {
@@ -216,7 +227,13 @@ if (typeof window !== "undefined" && !(window as any).__mlSpecFetch) {
     await Promise.race([signerPromise, new Promise((r) => setTimeout(r, 8000))]);
     // Always the runtime gateway URL (the config value is resolved at build time).
     let req = new Request(SPEC_URL, { method: "GET", cache: "no-store" });
-    if (signer) req = await signer(req);
+    if (signer) {
+      try {
+        req = await signer(req);
+      } catch {
+        /* not signed in: the gateway answers 401 and the page asks to sign in */
+      }
+    }
     const persona = getEffective().previewing;
     if (persona) {
       req.headers.set("x-ml-preview-operations", persona.operations.join(","));
@@ -258,11 +275,6 @@ export function PartnerContextLoader() {
   const navigate = useNavigate();
   const location = useLocation();
   const { me, loading, previewId } = usePartner();
-  const zudoku = useZudoku();
-
-  useEffect(() => {
-    if (auth.isAuthenticated) setSigner((r) => zudoku.signRequest(r));
-  }, [auth.isAuthenticated, zudoku]);
 
   const refresh = async () => {
     setState({ loading: true });
