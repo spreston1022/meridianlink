@@ -84,7 +84,7 @@ export function TrainingChecklist() {
     };
   }, []);
   return (
-    <ul className="space-y-1 text-sm">
+    <ul className="!my-0 list-none space-y-1 !pl-0 text-sm">
       {MODULES.map((m) => (
         <li key={m.id}>
           {read.includes(m.id) ? "✅" : "⬜️"}{" "}

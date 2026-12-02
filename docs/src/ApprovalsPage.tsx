@@ -44,6 +44,7 @@ function RequestRow({ r, onChange }: { r: Membership; onChange: () => void }) {
       competitor,
       operations: ops,
       docs,
+      lenderId: r.lenderId ?? undefined,
     });
     // Full load: previewing drops staff rights, so the Approvals route would
     // otherwise show "Access denied" before the client-side redirect ran.
