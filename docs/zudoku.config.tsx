@@ -5,6 +5,7 @@ import { OnboardingPage } from "./src/OnboardingPage";
 import { PartnerContextLoader } from "./src/partner-context";
 import { ApiReferencePage } from "./src/ApiReferencePage";
 import { KnowledgeBasePage } from "./src/KnowledgeBasePage";
+import { VersionCheck } from "./src/VersionCheck";
 import { PreviewAs } from "./src/PreviewAs";
 import { Restricted } from "./src/Restricted";
 import { TrainingComplete } from "./src/TrainingComplete";
@@ -112,6 +113,7 @@ const config: ZudokuConfig = {
     "head-navigation-end": () => (
       <>
         <PartnerContextLoader />
+        <VersionCheck />
         <PreviewAs />
       </>
     ),
