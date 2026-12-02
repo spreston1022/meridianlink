@@ -11,7 +11,7 @@
  * build-time copy of the spec.
  */
 import { useEffect, useMemo, useState } from "react";
-import { Button, Head, Markdown, Spinner } from "zudoku/components";
+import { Head, Markdown, Spinner, useMDXComponents } from "zudoku/components";
 import { findPersona, previewHeaders, usePartner, usePortalApi } from "./partner-context";
 import { OP_LABELS, Panel, Pill } from "./ui";
 
@@ -53,41 +53,15 @@ const Code = ({ children }: { children: string }) => (
   </pre>
 );
 
-const shellQuote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
-
-function curlFor(op: Op, server: string, values: Record<string, string>) {
-  const url = server + op.path.replace(/\{(\w+)\}/g, (_, n) => values[n] ?? `{${n}}`);
-  const lines = [`curl -X ${op.method.toUpperCase()} ${shellQuote(url)}`, `  -H 'Authorization: Bearer '"$ML_API_KEY"`];
-  const body = op.requestBody?.content?.["application/xml"]?.example;
-  if (body) {
-    lines.push(`  -H 'Content-Type: application/xml'`);
-    lines.push(`  --data-binary ${shellQuote(body.replaceAll("{lenderId}", values.lenderId ?? "{lenderId}"))}`);
-  }
-  return lines.join(" \\\n");
-}
-
-function CopyButton({ text, label = "Copy curl" }: { text: string; label?: string }) {
-  const [done, setDone] = useState(false);
-  return (
-    <button
-      className="rounded-md border px-2 py-1 text-xs hover:bg-muted"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-          setDone(true);
-          setTimeout(() => setDone(false), 1500);
-        } catch {
-          /* clipboard blocked: the command is shown below */
-        }
-      }}
-    >
-      {done ? "Copied" : label}
-    </button>
-  );
-}
-
-type LogLine = { time: string; severity: string; message: string };
-type KeyList = { data: { id: string; label: string; apiKeys: { key: string }[] }[] };
+type Call = {
+  requestId: string;
+  time: string;
+  method?: string;
+  path?: string;
+  status?: number;
+  durationMs?: number;
+  lines: { time: string; severity: string; message: string }[];
+};
 
 const LINE_TONE: Record<string, string> = {
   "[ok]": "text-emerald-700 dark:text-emerald-300",
@@ -96,156 +70,105 @@ const LINE_TONE: Record<string, string> = {
   "[warning]": "text-amber-600",
 };
 
-/** Send a real request to the sandbox with the partner's own key, then show the gateway's log lines for it. */
-function TryIt({ op, server, values }: { op: Op; server: string; values: Record<string, string> }) {
-  const api = usePortalApi();
-  const names = [...op.path.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
-  const [params, setParams] = useState<Record<string, string>>(() =>
-    Object.fromEntries(names.map((n) => [n, values[n] ?? ""])),
-  );
-  const sample = op.requestBody?.content?.["application/xml"]?.example ?? "";
-  const [body, setBody] = useState(sample.replaceAll("{lenderId}", values.lenderId ?? "{lenderId}"));
-  const [schemaVersion, setSchemaVersion] = useState("");
-  const [sending, setSending] = useState(false);
-  const [res, setRes] = useState<{ status: number; ms: number; headers: [string, string][]; body: string; rid: string | null } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [lines, setLines] = useState<LogLine[] | null>(null);
-  const [logState, setLogState] = useState<"idle" | "waiting" | "done" | "none">("idle");
+/** Does a logged route path belong to this operation? (handles {param}, :param and concrete URLs) */
+function matchesOperation(op: Op, call: Call) {
+  if (!call.path || (call.method && call.method.toLowerCase() !== op.method)) return false;
+  const norm = (p: string) => p.replace(/\{[^}]+\}|:[\w]+/g, "*");
+  if (norm(call.path) === norm(op.path)) return true;
+  const re = new RegExp("^" + op.path.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\\\{[^}]+\\\}|\{[^}]+\}/g, "[^/]+") + "$");
+  return re.test(call.path.split("?")[0]);
+}
 
-  const send = async () => {
-    setSending(true);
-    setError(null);
-    setRes(null);
-    setLines(null);
-    setLogState("idle");
+/** Recent calls to this API with the gateway's log lines (from /portal/logs). */
+function GatewayLog({ op, refreshKey }: { op: Op; refreshKey: number }) {
+  const api = usePortalApi();
+  const [calls, setCalls] = useState<Call[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const load = async () => {
+    setLoading(true);
     try {
-      const keys = await api<KeyList>("/portal/keys");
-      const key = keys.data.find((c) => c.label.includes(params.lenderId ?? "") && c.apiKeys[0])?.apiKeys[0]?.key ?? keys.data[0]?.apiKeys[0]?.key;
-      if (!key || key.startsWith("not-issued")) throw new Error("You need an approved access request with an API key to send test calls.");
-      const url = server + op.path.replace(/\{(\w+)\}/g, (_, n) => encodeURIComponent(params[n] ?? ""));
-      const headers: Record<string, string> = { authorization: `Bearer ${key}` };
-      if (op.requestBody) headers["content-type"] = "application/xml";
-      if (schemaVersion) headers["x-ml-schema-version"] = schemaVersion;
-      const t0 = performance.now();
-      const r = await fetch(url, { method: op.method.toUpperCase(), headers, body: op.requestBody ? body : undefined });
-      const text = await r.text();
-      const shown = ["zp-rid", "x-ml-lender", "x-ml-environment", "x-ml-schema-version", "x-ml-deprecation-warning", "x-ml-version-mismatch", "retry-after", "content-type"];
-      const rid = r.headers.get("zp-rid");
-      setRes({
-        status: r.status,
-        ms: Math.round(performance.now() - t0),
-        headers: shown.flatMap((h) => (r.headers.get(h) ? [[h, r.headers.get(h)!] as [string, string]] : [])),
-        body: text,
-        rid,
-      });
-      if (rid) void pollLogs(rid);
-      else setLogState("none");
+      const r = await api<{ calls: Call[] }>("/portal/logs");
+      setCalls(r.calls.filter((c) => matchesOperation(op, c)).slice(0, 5));
+      setError(null);
     } catch (e: any) {
       setError(e.message);
     } finally {
-      setSending(false);
+      setLoading(false);
     }
   };
-
-  const pollLogs = async (rid: string) => {
-    setLogState("waiting");
-    for (let i = 0; i < 10; i++) {
-      await new Promise((r) => setTimeout(r, i === 0 ? 1500 : 2500));
-      try {
-        const r = await api<{ lines: LogLine[] }>(`/portal/logs/${encodeURIComponent(rid)}`);
-        if (r.lines.length) {
-          setLines(r.lines);
-          setLogState("done");
-          return;
-        }
-      } catch {
-        /* not ingested yet; retry */
-      }
-    }
-    setLogState("none");
-  };
+  useEffect(() => {
+    if (refreshKey === 0) return;
+    void load();
+    // Logs arrive a few seconds after a call; check again shortly.
+    const t1 = window.setTimeout(load, 4000);
+    const t2 = window.setTimeout(load, 9000);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshKey]);
 
   return (
-    <div className="space-y-3 rounded-md border bg-muted/30 p-3">
-      <div className="flex flex-wrap items-end gap-3">
-        {names.map((n) => (
-          <label key={n} className="grid gap-1 text-xs">
-            <span className="font-mono text-muted-foreground">{n}</span>
-            <input
-              id={`try-${op.operationId}-${n}`}
-              className="w-56 rounded-md border bg-background px-2 py-1 font-mono text-xs"
-              value={params[n] ?? ""}
-              onChange={(e) => setParams({ ...params, [n]: e.target.value })}
-            />
-          </label>
-        ))}
-        <label className="grid gap-1 text-xs">
-          <span className="font-mono text-muted-foreground">X-ML-Schema-Version</span>
-          <input
-            id={`try-${op.operationId}-version`}
-            className="w-24 rounded-md border bg-background px-2 py-1 font-mono text-xs"
-            value={schemaVersion}
-            placeholder="optional"
-            onChange={(e) => setSchemaVersion(e.target.value)}
-          />
-        </label>
-        <Button size="sm" disabled={sending} onClick={send}>
-          {sending ? "Sending…" : "Send"}
-        </Button>
+    <div className="rounded-md border bg-muted/30 p-3">
+      <div className="mb-2 flex items-center justify-between text-xs">
+        <span className="font-medium">Gateway log · your recent calls to this API</span>
+        <button className="text-primary underline" disabled={loading} onClick={load}>
+          {loading ? "Refreshing…" : calls ? "Refresh" : "Show"}
+        </button>
       </div>
-      {op.requestBody && (
-        <label className="grid gap-1 text-xs">
-          <span className="text-muted-foreground">Request body (XML). Edit it to try a missing or deprecated element.</span>
-          <textarea
-            id={`try-${op.operationId}-body`}
-            className="min-h-40 rounded-md border bg-background p-2 font-mono text-xs"
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-          />
-        </label>
+      {error && <div className="text-xs text-muted-foreground">{error}</div>}
+      {calls && calls.length === 0 && (
+        <div className="text-xs text-muted-foreground">No calls to this API in the last 24 hours. Send one from the playground.</div>
       )}
-      {error && <div className="text-sm text-red-600">{error}</div>}
-      {res && (
-        <div className="grid gap-3 lg:grid-cols-2">
-          <div className="min-w-0">
-            <div className="mb-1 flex items-center gap-2 text-xs">
-              <span className="font-medium">Response</span>
-              <Pill tone={res.status < 300 ? "green" : res.status < 500 ? "amber" : "red"}>{res.status}</Pill>
-              <span className="text-muted-foreground">{res.ms} ms</span>
-            </div>
-            {res.headers.length > 0 && (
-              <div className="mb-2 space-y-0.5 font-mono text-[11px]">
-                {res.headers.map(([k, v]) => (
-                  <div key={k} className="break-all"><span className="text-muted-foreground">{k}:</span> {v}</div>
-                ))}
+      {calls && calls.length > 0 && (
+        <ul className="space-y-2">
+          {calls.map((c) => (
+            <li key={c.requestId} className="rounded border bg-background p-2">
+              <div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
+                <span className="tabular-nums text-muted-foreground">{new Date(c.time).toLocaleTimeString()}</span>
+                {c.status && <Pill tone={c.status < 300 ? "green" : c.status < 500 ? "amber" : "red"}>{c.status}</Pill>}
+                {c.durationMs != null && <span className="text-muted-foreground">{c.durationMs} ms</span>}
               </div>
-            )}
-            <Code>{res.body || "(empty body)"}</Code>
-          </div>
-          <div className="min-w-0">
-            <div className="mb-1 text-xs font-medium">Gateway log for this request</div>
-            {logState === "waiting" && (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Spinner /> Waiting for the gateway logs (a few seconds)…
-              </div>
-            )}
-            {logState === "none" && <div className="text-xs text-muted-foreground">No log lines arrived yet. Check My API calls in a moment.</div>}
-            {lines && (
-              <ol className="space-y-1 rounded-md border bg-background p-2 font-mono text-[11px]">
-                {lines.map((l, i) => {
+              <ol className="space-y-0.5 font-mono text-[11px]">
+                {c.lines.map((l, i) => {
                   const tag = Object.keys(LINE_TONE).find((t) => l.message.startsWith(t));
                   return (
                     <li key={i} className={`break-words ${tag ? LINE_TONE[tag] : ""}`}>
-                      <span className="text-muted-foreground">{new Date(l.time).toLocaleTimeString()}</span> {l.message}
+                      {l.message}
                     </li>
                   );
                 })}
               </ol>
-            )}
-          </div>
-        </div>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
+  );
+}
+
+/** Zudoku's built-in playground, pre-filled for this operation. The partner picks their API key in it. */
+function PlaygroundButton({ op, server, values, onOpen }: { op: Op; server: string; values: Record<string, string>; onOpen: () => void }) {
+  const { OpenPlaygroundButton } = useMDXComponents() as any;
+  if (!OpenPlaygroundButton || !server) return null;
+  const pathParams = [...op.path.matchAll(/\{(\w+)\}/g)].map((m) => ({ name: m[1], defaultValue: values[m[1]] ?? "", isRequired: true }));
+  const body = op.requestBody?.content?.["application/xml"]?.example?.replaceAll("{lenderId}", values.lenderId ?? "{lenderId}");
+  return (
+    <span onClickCapture={onOpen}>
+      <OpenPlaygroundButton
+        server={server}
+        url={op.path}
+        method={op.method.toUpperCase()}
+        pathParams={pathParams}
+        headers={[
+          ...(body ? [{ name: "Content-Type", defaultValue: "application/xml", defaultActive: true }] : []),
+          { name: "X-ML-Schema-Version", defaultValue: "", defaultActive: false },
+        ]}
+        defaultBody={body ?? ""}
+      />
+    </span>
   );
 }
 
@@ -255,7 +178,7 @@ function Operation({ op, server, values }: { op: Op; server: string; values: Rec
   const responses = Object.entries(op.responses ?? {});
   const ok = responses.find(([code]) => code.startsWith("2"));
   const okExample = ok?.[1].content?.["application/xml"]?.example;
-  const curl = curlFor(op, server, values);
+  const [logKey, setLogKey] = useState(0);
 
   return (
     <section id={op.operationId} className="scroll-mt-24">
@@ -265,7 +188,7 @@ function Operation({ op, server, values }: { op: Op; server: string; values: Rec
             <Method m={op.method} /> {op.summary ?? OP_LABELS[op.operationId] ?? op.operationId}
           </span>
         }
-        right={<CopyButton text={curl} />}
+        right={<PlaygroundButton op={op} server={server} values={values} onOpen={() => setLogKey((k) => k + 1)} />}
       >
         <div className="space-y-4 text-sm">
           <code className="block break-all text-xs text-muted-foreground">{op.path}</code>
@@ -318,17 +241,7 @@ function Operation({ op, server, values }: { op: Op; server: string; values: Rec
             </ul>
           </div>
 
-          <div>
-            <div className="mb-1 font-medium">Try it</div>
-            <TryIt op={op} server={server} values={values} />
-          </div>
-
-          <details>
-            <summary className="cursor-pointer text-xs text-muted-foreground">curl</summary>
-            <div className="mt-2">
-              <Code>{curl}</Code>
-            </div>
-          </details>
+          <GatewayLog op={op} refreshKey={logKey} />
         </div>
       </Panel>
     </section>
@@ -372,7 +285,7 @@ export function ApiReferencePage() {
     return [...by.entries()].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
   }, [ops, spec]);
 
-  // Pre-fill curl with the partner's own sandbox lender, when there is one.
+  // Pre-fill the playground with the partner's own sandbox lender, when there is one.
   const lenderId = persona ? undefined : me?.memberships.find((m) => m.status === "approved")?.lenderId ?? undefined;
   const sampleApp = `APP-${(persona?.loanTypes ?? effective.loanTypes)[0] ?? "VL"}-20261201-0042`;
   const values: Record<string, string> = { ...(lenderId ? { lenderId } : {}), applicationId: sampleApp };
