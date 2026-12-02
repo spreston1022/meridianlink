@@ -7,7 +7,6 @@
  */
 import { useEffect, useState } from "react";
 import { Button, Head } from "zudoku/components";
-import { useNavigate } from "zudoku/router";
 import { Membership, partnerStore, usePartner, usePortalApi } from "./partner-context";
 import { fmt, OP_LABELS, OpPicker, Panel, Pill, statusTone } from "./ui";
 
@@ -35,7 +34,6 @@ function RequestRow({ r, onChange }: { r: Membership; onChange: () => void }) {
       setDocs(on ? docs.filter((d) => !catalog.find((c) => c.slug === d)?.defaults?.hideFromCompetitors) : r.suggestedDocs);
     }
   };
-  const navigate = useNavigate();
   const preview = () => {
     partnerStore.previewRequest({
       id: `req:${r.id}`,
@@ -47,7 +45,9 @@ function RequestRow({ r, onChange }: { r: Membership; onChange: () => void }) {
       operations: ops,
       docs,
     });
-    navigate("/reference");
+    // Full load: previewing drops staff rights, so the Approvals route would
+    // otherwise show "Access denied" before the client-side redirect ran.
+    window.location.assign("/reference");
   };
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
