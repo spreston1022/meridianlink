@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 import { Button, Head, Link } from "zudoku/components";
 import { useAuth } from "zudoku/hooks";
-import { isTrainingComplete } from "./TrainingComplete";
+import { isTrainingComplete, TrainingChecklist } from "./TrainingComplete";
 import { Membership, previewPartnerId, refreshPartner, usePartner, usePortalApi } from "./partner-context";
 import { Field, fmt, inputCls, Panel, Pill, statusTone, OP_LABELS, categoryOps, OpPicker } from "./ui";
 
@@ -122,7 +122,17 @@ export function OnboardingPage() {
   }, [previewing]);
 
   const [training, setTraining] = useState(false);
-  useEffect(() => setTraining(isTrainingComplete()), []);
+  useEffect(() => {
+    // Re-check when the partner comes back from a training module.
+    const update = () => setTraining(isTrainingComplete());
+    update();
+    window.addEventListener("focus", update);
+    window.addEventListener("ml-training-progress", update);
+    return () => {
+      window.removeEventListener("focus", update);
+      window.removeEventListener("ml-training-progress", update);
+    };
+  }, []);
 
   const [nda, setNda] = useState(false);
   const [signer, setSigner] = useState("");
@@ -266,6 +276,7 @@ export function OnboardingPage() {
             <Field label="Company name">
               <input className={inputCls} value={form.partnerName} onChange={(e) => set({ partnerName: e.target.value })} placeholder="Acme Auto Leads" />
             </Field>
+            <div>
             <Field label="Integration category" hint="Sets your loan types and sandbox template, and suggests a starting set of APIs below.">
               <select
                 className={inputCls}
@@ -273,10 +284,13 @@ export function OnboardingPage() {
                 onChange={(e) => set({ category: e.target.value, apis: categoryOps(e.target.value) })}
               >
                 {(me?.categories ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
+                  <option key={c.id} value={c.id} title={c.description}>{c.name}</option>
                 ))}
               </select>
             </Field>
+            {/* Outside the <label> so clicks in the help don't focus the select. */}
+            <CategoryHelp categories={me?.categories ?? []} selected={form.category} onPick={(id) => set({ category: id, apis: categoryOps(id) })} />
+            </div>
             <Field label="Business case" hint="Who it's for, pilot clients, expected volume">
               <textarea className={inputCls} rows={3} value={form.businessCase} onChange={(e) => set({ businessCase: e.target.value })} />
             </Field>
@@ -295,9 +309,13 @@ export function OnboardingPage() {
           {training ? (
             "Completed."
           ) : (
-            <span>
-              Complete the <Link className="underline" to="/training/marketplace-apis">training modules</Link>, then mark them complete.
-            </span>
+            <div className="space-y-2">
+              <div>
+                Read each <Link className="underline" to="/training/marketplace-apis">training module</Link> to the end, then click{" "}
+                <b>Mark training complete</b> at the end of Module 3. You can't submit until it's done.
+              </div>
+              <TrainingChecklist />
+            </div>
           )}
         </Step>
 
@@ -348,6 +366,73 @@ export function OnboardingPage() {
           </div>
         </Step>
       </ol>
+    </div>
+  );
+}
+
+/**
+ * "Which category am I?" guidance next to the category picker. Partners often
+ * don't know MeridianLink's category names, so each one is explained in terms
+ * of what the partner's product does. Content is plain config: MeridianLink
+ * can reword it or add categories without code changes elsewhere.
+ */
+const CATEGORY_GUIDE: Record<string, { pickIf: string; examples: string }> = {
+  "auto-lead-gen": {
+    pickIf: "You send vehicle loan applications or leads to lenders, or check their decision status.",
+    examples: "Dealer platforms, car-buying marketplaces, lead aggregators.",
+  },
+  "real-estate-settlement": {
+    pickIf: "You handle title, closing or settlement once a home equity or mortgage loan is approved.",
+    examples: "Title companies, settlement agents, closing and appraisal management platforms.",
+  },
+  "auto-insurance-protection": {
+    pickIf: "You sell or price products attached to a vehicle loan rather than the loan itself.",
+    examples: "GAP insurance, vehicle service contracts, credit life and disability insurance.",
+  },
+};
+
+function CategoryHelp({
+  categories,
+  selected,
+  onPick,
+}: {
+  categories: { id: string; name: string; description?: string; loanTypes: readonly string[] }[];
+  selected: string;
+  onPick: (id: string) => void;
+}) {
+  const current = categories.find((c) => c.id === selected);
+  const guide = CATEGORY_GUIDE[selected];
+  return (
+    <div className="mt-2 space-y-2 text-xs">
+      {current && (
+        <div className="rounded-md bg-muted/50 p-2 text-muted-foreground">
+          <b className="text-foreground">{current.name}:</b> {guide?.pickIf ?? current.description}
+          {guide && <div className="mt-1">e.g. {guide.examples}</div>}
+        </div>
+      )}
+      <details>
+        <summary className="cursor-pointer text-primary">Not sure which category fits?</summary>
+        <ul className="mt-2 space-y-2">
+          {categories.map((c) => (
+            <li key={c.id} className="rounded-md border p-2">
+              <div className="flex items-center justify-between gap-2">
+                <b>{c.name}</b>
+                {c.id !== selected && (
+                  <button type="button" className="text-primary underline" onClick={() => onPick(c.id)}>
+                    Choose
+                  </button>
+                )}
+              </div>
+              <div className="text-muted-foreground">{CATEGORY_GUIDE[c.id]?.pickIf ?? c.description}</div>
+              {CATEGORY_GUIDE[c.id] && <div className="text-muted-foreground">e.g. {CATEGORY_GUIDE[c.id].examples}</div>}
+            </li>
+          ))}
+          <li className="text-muted-foreground">
+            Still unsure? Pick the closest one and explain in your business case. MeridianLink can change the category when it
+            reviews your request.
+          </li>
+        </ul>
+      </details>
     </div>
   );
 }
