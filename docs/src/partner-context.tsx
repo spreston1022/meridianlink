@@ -39,6 +39,8 @@ export interface Membership {
   requestedAt: string;
   apis: string[];
   entitledOperations: string[];
+  docs: string[];
+  suggestedDocs: string[];
   whitelistUrls: string[];
   uiAccess: "none" | "requested" | "approved" | "denied";
   ndaAcceptedAt: string | null;
@@ -61,6 +63,7 @@ export interface Me {
   identity: { sub: string; email: string; name?: string; isAdmin: boolean };
   registry: string;
   categories: Category[];
+  docCatalog: { slug: string; title: string; defaults?: { hideFromCompetitors?: boolean } }[];
   memberships: Membership[];
 }
 
@@ -87,6 +90,7 @@ export interface Persona {
   loanTypes: string[];
   competitor: boolean;
   operations: string[];
+  docs?: string[]; // explicit article list; omitted = default rules
 }
 
 export const PERSONAS: Persona[] = [
@@ -101,6 +105,39 @@ export const PERSONAS: Persona[] = [
 type State = { me: Me | null; loading: boolean; error?: string; previewId: string | null };
 
 const PREVIEW_KEY = "ml-preview-persona";
+const CUSTOM_KEY = "ml-preview-request";
+
+/** A real access request being previewed by staff ("Preview as this partner"). */
+const readCustom = (): Persona | null => {
+  try {
+    return JSON.parse(localStorage.getItem(CUSTOM_KEY) ?? "null");
+  } catch {
+    return null;
+  }
+};
+
+export function findPersona(id: string | null): Persona | null {
+  if (!id) return null;
+  if (id.startsWith("req:")) {
+    const c = typeof window !== "undefined" ? readCustom() : null;
+    return c && c.id === id ? c : null;
+  }
+  return PERSONAS.find((p) => p.id === id) ?? null;
+}
+
+/** Headers asking the gateway for a persona's view (honoured only for staff). */
+export function previewHeaders(p: Persona | null): Record<string, string> {
+  if (!p) return {};
+  const h: Record<string, string> = {
+    "x-ml-preview-operations": p.operations.join(","),
+    "x-ml-preview-loan-type": p.loanTypes[0] ?? "VL",
+    "x-ml-preview-loan-types": p.loanTypes.join(","),
+    "x-ml-preview-competitor": String(p.competitor),
+    "x-ml-preview-category": p.categories[0] ?? "",
+  };
+  if (p.docs) h["x-ml-preview-docs"] = p.docs.join(",");
+  return h;
+}
 const readPreview = () => {
   try {
     return localStorage.getItem(PREVIEW_KEY);
@@ -131,13 +168,21 @@ export const partnerStore = {
     }
     setState({ previewId: id });
   },
+  previewRequest(p: Persona) {
+    try {
+      localStorage.setItem(CUSTOM_KEY, JSON.stringify(p));
+    } catch {
+      /* ignore */
+    }
+    partnerStore.setPreview(p.id);
+  },
   reset: () => setState({ me: null, loading: false, error: undefined }),
 };
 
 export function getEffective(): Effective {
   const { me, previewId } = state;
   const isAdmin = !!me?.identity.isAdmin;
-  const persona = isAdmin && previewId ? PERSONAS.find((p) => p.id === previewId) ?? null : null;
+  const persona = isAdmin ? findPersona(previewId) : null;
   if (persona) {
     return {
       loaded: true,

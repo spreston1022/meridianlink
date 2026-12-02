@@ -1,8 +1,12 @@
 ---
 title: 2027 partner roadmap
+order: 4
+categories: []
+loanTypes: []
+hideFromCompetitors: true
 ---
 
-_Hidden from partners flagged as competitors, even if they have access to the same APIs._
+What's coming for marketplace partners in 2027.
 
 - JSON variants of the Consumer XML APIs
 - Webhooks for application status changes
