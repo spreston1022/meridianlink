@@ -14,10 +14,11 @@
 }
 
 /* Thin brand line under the header, in the logo's cyan-to-green. */
+/* Zudoku's header is sticky; it is already a positioned element, so the
+   ::after line below anchors to it without changing its position. */
 header {
   border-bottom: 0 !important;
   box-shadow: none !important;
-  position: relative;
 }
 header::after {
   content: "";
