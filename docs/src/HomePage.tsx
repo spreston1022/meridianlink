@@ -9,7 +9,7 @@ const STAGES = [
   { title: "Technical training", body: "Modules on the Marketplace APIs, implementation process and integration patterns.", to: "/training/marketplace-apis" },
   { title: "API documentation", body: "Reference generated from the service XSD, showing only the operations approved for you, with XML examples, curl and Postman.", to: "/api" },
   { title: "Environment setup", body: "Request a sandbox lender. MeridianLink approves, then a lender is provisioned from your category template.", to: "/onboarding" },
-  { title: "Validation & signoff", body: "Test in the sandbox with schema validation, deprecation warnings and request logs. MeridianLink signs off.", to: "/validation/request-viewer" },
+  { title: "Validation & signoff", body: "Test in the sandbox from the playground: schema validation, deprecation warnings and gateway logs for every call. MeridianLink signs off.", to: "/reference" },
   { title: "Pilot & GA", body: "Pilot clients test after signoff, followed by production onboarding." },
 ];
 
