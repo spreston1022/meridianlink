@@ -2,7 +2,8 @@ import type { ZudokuConfig } from "zudoku";
 import { ApprovalsPage } from "./src/ApprovalsPage";
 import { HomePage } from "./src/HomePage";
 import { OnboardingPage } from "./src/OnboardingPage";
-import { PartnerContextLoader, SPEC_URL, specSignerPlugin } from "./src/partner-context";
+import { PartnerContextLoader } from "./src/partner-context";
+import { ApiReferencePage } from "./src/ApiReferencePage";
 import { PreviewAs } from "./src/PreviewAs";
 import { Restricted } from "./src/Restricted";
 import { TrainingComplete } from "./src/TrainingComplete";
@@ -60,12 +61,13 @@ const config: ZudokuConfig = {
       display: "auth",
       items: [
         {
-          // One reference per viewer: the gateway trims it to the operations
-          // this partner is approved for (staff get the full catalog).
-          type: "link",
+          // One reference per viewer, built by the gateway from the
+          // operations MeridianLink approved for them (staff: everything).
+          type: "custom-page",
+          path: "/reference",
           label: "My APIs",
           icon: "book-open",
-          to: "/reference",
+          element: <ApiReferencePage />,
         },
         { type: "doc", file: "api/postman", icon: "download" },
       ],
@@ -102,7 +104,6 @@ const config: ZudokuConfig = {
     "/validation/*": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/api/*": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/reference": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
-    "/reference/*": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/kb/platform-overview": ({ auth, reasonCode }: any) => (auth.isAuthenticated ? true : reasonCode.UNAUTHORIZED),
     "/kb/vehicle-collateral-mapping": ({ auth, reasonCode }: any) =>
       !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.seeLoanType("VL") ? true : reasonCode.FORBIDDEN,
@@ -113,22 +114,6 @@ const config: ZudokuConfig = {
     "/admin/*": ({ auth, reasonCode }: any) =>
       !auth.isAuthenticated ? reasonCode.UNAUTHORIZED : (globalThis as any).__mlCan?.admin() ? true : reasonCode.FORBIDDEN,
   },
-
-  // XSD-generated OpenAPI, served per viewer by the gateway
-  // (GET /portal/openapi.json, see modules/portal-api.ts#getMySpec). The
-  // request is signed with the viewer's login in src/partner-context.tsx, and
-  // no spec is published as a static file.
-  apis: [{
-    type: "url",
-    // Zudoku preloads URL specs from the page <head> without the viewer's
-    // login, and a later fetch reuses that 401. The `?preload` suffix makes
-    // the preload a different URL; the portal's fetch wrapper requests the
-    // real SPEC_URL, signed (src/partner-context.tsx).
-    input: `${SPEC_URL}?preload`,
-    path: "/reference",
-  } as any],
-
-  plugins: [specSignerPlugin as any],
 
   slots: {
     "head-navigation-end": () => (

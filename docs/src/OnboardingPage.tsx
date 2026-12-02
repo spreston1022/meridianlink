@@ -54,7 +54,7 @@ function MembershipCard({ m }: { m: Membership }) {
           </div>
           <div className="flex flex-wrap gap-3 pt-2">
             <Button asChild><Link to="/settings/api-keys">View API key</Link></Button>
-            <Button variant="outline" asChild><Link to="/reference">API reference &amp; try-it</Link></Button>
+            <Button variant="outline" asChild><Link to="/reference">My APIs</Link></Button>
             <Button variant="outline" asChild>
               <a href={`/postman/${m.category}.postman_collection.json`} download>Download Postman collection</a>
             </Button>

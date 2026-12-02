@@ -130,8 +130,6 @@ export const partnerStore = {
       /* ignore */
     }
     setState({ previewId: id });
-    // The API reference is fetched per viewer, so reload to fetch the persona's.
-    if (typeof window !== "undefined") window.location.reload();
   },
   reset: () => setState({ me: null, loading: false, error: undefined }),
 };
@@ -162,100 +160,6 @@ export function getEffective(): Effective {
     competitor: approved.some((m) => m.competitor),
     operations: [...new Set(approved.flatMap((m) => m.entitledOperations))],
     partnerName: approved[0]?.partnerName ?? me?.memberships[0]?.partnerName,
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Per-viewer API reference
-// ---------------------------------------------------------------------------
-// The API reference is loaded from the gateway (GET /portal/openapi.json),
-// which trims it to the operations this viewer is approved for. Zudoku fetches
-// URL-based specs with a plain fetch(), so sign that one request with the
-// viewer's portal login here.
-export const SPEC_URL = `${GATEWAY_URL}/portal/openapi.json`;
-
-type Signer = (req: Request) => Promise<Request>;
-let signer: Signer | null = null;
-let signerReady: () => void = () => {};
-const signerPromise = new Promise<void>((resolve) => (signerReady = resolve));
-const setSigner = (s: Signer) => {
-  signer = s;
-  signerReady();
-};
-
-/**
- * Zudoku plugin that gives the spec fetch access to the viewer's login. It
- * runs at startup, before any page or navigation loads (the API navigation
- * itself waits on the spec, so a React component would mount too late).
- */
-export const specSignerPlugin = {
-  initialize: (context: {
-    signRequest: Signer;
-    getAuthState: () => { isPending: boolean; isAuthenticated: boolean };
-  }) => {
-    setSigner(async (req) => {
-      // On page load the IdP session is still being restored; wait for it.
-      // For a signed-out viewer this times out and the request goes unsigned.
-      const deadline = Date.now() + 5000;
-      while (Date.now() < deadline) {
-        const st = context.getAuthState();
-        if (!st.isPending && st.isAuthenticated) break;
-        await new Promise((r) => setTimeout(r, 100));
-      }
-      return context.getAuthState().isAuthenticated ? context.signRequest(req) : req;
-    });
-  },
-};
-
-const isSpecRequest = (input: RequestInfo | URL) => {
-  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-  try {
-    return new URL(url, "http://localhost").pathname.endsWith("/portal/openapi.json");
-  } catch {
-    return false;
-  }
-};
-
-// Server-side (build-time prerender and SSR) there's no viewer, so render an
-// empty reference. This also keeps API details out of the static search index.
-if (typeof window === "undefined" && !(globalThis as any).__mlSpecFetch) {
-  (globalThis as any).__mlSpecFetch = true;
-  const originalFetch = globalThis.fetch.bind(globalThis);
-  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) =>
-    isSpecRequest(input)
-      ? new Response(
-          JSON.stringify({ openapi: "3.0.3", info: { title: "My APIs", version: "1.0.0", description: "Sign in to see the APIs enabled for your account." }, paths: {} }),
-          { headers: { "content-type": "application/json" } },
-        )
-      : originalFetch(input, init);
-}
-
-if (typeof window !== "undefined" && !(window as any).__mlSpecFetch) {
-  (window as any).__mlSpecFetch = true;
-  const originalFetch = window.fetch.bind(window);
-  window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (!isSpecRequest(input)) return originalFetch(input, init);
-
-    // Wait (briefly) for the login to be available.
-    await Promise.race([signerPromise, new Promise((r) => setTimeout(r, 8000))]);
-    // Always the runtime gateway URL (the config value is resolved at build time).
-    let req = new Request(SPEC_URL, { method: "GET", cache: "no-store" });
-    if (signer) {
-      try {
-        req = await signer(req);
-      } catch {
-        /* not signed in: the gateway answers 401 and the page asks to sign in */
-      }
-    }
-    // Send the selected "preview as" persona straight from local state. The
-    // gateway honours it only for staff, so there's no need to wait for
-    // /portal/me (which loads later and caused a race).
-    const persona = state.previewId ? PERSONAS.find((p) => p.id === state.previewId) ?? null : null;
-    if (persona) {
-      req.headers.set("x-ml-preview-operations", persona.operations.join(","));
-      req.headers.set("x-ml-preview-loan-type", persona.loanTypes[0] ?? "VL");
-    }
-    return originalFetch(req);
   };
 }
 
