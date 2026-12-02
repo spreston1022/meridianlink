@@ -342,7 +342,7 @@ export function ApiReferencePage() {
             ))}
           </div>
           {/* "On this page", like Zudoku's docs pages: keeps one sidebar on the left. */}
-          <nav aria-label="On this page" className="hidden text-xs xl:sticky xl:top-24 xl:block xl:self-start">
+          <nav aria-label="On this page" className="hidden text-xs xl:sticky xl:top-36 xl:block xl:self-start">
             <div className="mb-2 font-medium text-muted-foreground">On this page</div>
             {groups.map(([tag, list]) => (
               <div key={tag} className="mb-3">
