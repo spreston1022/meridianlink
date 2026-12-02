@@ -135,6 +135,10 @@ export async function getMe(request: ZuploRequest, context: ZuploContext) {
     registry: registryMode(),
     categories: CATEGORIES,
     docCatalog: DOC_CATALOG,
+    // Partner-facing APIs from the service manifest (internal ones excluded).
+    operationCatalog: Object.entries(OPERATIONS)
+      .filter(([, r]) => r.categories.length > 0)
+      .map(([id, r]) => ({ id, summary: r.summary, categories: r.categories })),
     memberships: memberships.map((m) => view(m, true)),
   });
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { OP_LABELS, partnerOps, usePartner } from "./partner-context";
 
 /** Small shared presentational helpers for the custom portal pages. */
 
@@ -52,22 +53,8 @@ export const inputCls =
 export const fmt = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "-";
 
-/** Partner-facing operations (internal ones like getCreditDecision are never grantable). */
-export const OP_LABELS: Record<string, string> = {
-  submitVehicleApplication: "Submit vehicle loan application",
-  getApplicationStatus: "Get application status",
-  getCollateral: "Get collateral details",
-  addProtectionProducts: "Add protection products",
-  submitSettlement: "Submit settlement details",
-};
-export const PARTNER_OPS = Object.keys(OP_LABELS);
-
-/** Suggested starting set per category; partners and staff can change it. */
-export const CATEGORY_OPS: Record<string, string[]> = {
-  "auto-lead-gen": ["submitVehicleApplication", "getApplicationStatus"],
-  "real-estate-settlement": ["getApplicationStatus", "getCollateral", "submitSettlement"],
-  "auto-insurance-protection": ["getApplicationStatus", "getCollateral", "addProtectionProducts"],
-};
+// Partner-facing APIs come from the gateway; see partner-context.tsx.
+export { OP_LABELS, categoryOps, partnerOps } from "./partner-context";
 
 export const OpPicker = ({
   value,
@@ -81,9 +68,11 @@ export const OpPicker = ({
   highlight?: string[];
   highlightLabel?: string;
   disabled?: boolean;
-}) => (
+}) => {
+  usePartner(); // re-render when the API list loads
+  return (
   <div className="flex flex-wrap gap-2">
-    {PARTNER_OPS.map((o) => (
+    {partnerOps().map((o) => (
       <label key={o} className={`flex items-center gap-1 rounded-md border px-2 py-1 text-xs ${value.includes(o) ? "border-primary" : ""}`}>
         <input
           type="checkbox"
@@ -96,4 +85,5 @@ export const OpPicker = ({
       </label>
     ))}
   </div>
-);
+  );
+};

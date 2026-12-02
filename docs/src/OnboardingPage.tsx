@@ -10,7 +10,7 @@ import { Button, Head, Link } from "zudoku/components";
 import { useAuth } from "zudoku/hooks";
 import { isTrainingComplete } from "./TrainingComplete";
 import { Membership, refreshPartner, usePartner, usePortalApi } from "./partner-context";
-import { Field, fmt, inputCls, Panel, Pill, statusTone, OP_LABELS, CATEGORY_OPS, OpPicker } from "./ui";
+import { Field, fmt, inputCls, Panel, Pill, statusTone, OP_LABELS, categoryOps, OpPicker } from "./ui";
 
 const Step = ({ n, title, done, children }: { n: number; title: string; done: boolean; children?: React.ReactNode }) => (
   <li className="flex gap-4">
@@ -102,7 +102,7 @@ export function OnboardingPage() {
     businessCase: "",
     whitelistUrls: "",
     uiAccess: false,
-    apis: CATEGORY_OPS["auto-lead-gen"],
+    apis: categoryOps("auto-lead-gen"),
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -238,7 +238,7 @@ export function OnboardingPage() {
               <select
                 className={inputCls}
                 value={form.category}
-                onChange={(e) => set({ category: e.target.value, apis: CATEGORY_OPS[e.target.value] })}
+                onChange={(e) => set({ category: e.target.value, apis: categoryOps(e.target.value) })}
               >
                 {(me?.categories ?? []).map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>

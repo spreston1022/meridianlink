@@ -143,7 +143,7 @@ function hasPath(doc, path) {
  *  - every sample payload still has all elements the new schema requires
  *  - what changed against the current schema, and whether it's breaking
  */
-export function checkSchema({ xsdText, currentXsdText, manifest, samples }) {
+export function checkSchema({ xsdText, currentXsdText, manifest, samples, newOperations = [] }) {
   const checks = [];
   const add = (status, title, detail) => checks.push({ status, title, detail });
   let next;
@@ -161,7 +161,8 @@ export function checkSchema({ xsdText, currentXsdText, manifest, samples }) {
     add("warn", "Schema version", `Still v${next.version}. Bump it so partners can tell versions apart.`);
   else add("pass", "Schema version", current ? `v${current.version} → v${next.version}` : `v${next.version}`);
 
-  for (const op of manifest.operations) {
+  if (newOperations.length) checks.push(...checkNewOperations(newOperations, manifest, next));
+  for (const op of [...manifest.operations, ...newOperations]) {
     const missingRoots = [op.request?.element, op.response?.element].filter((r) => r && !next.elements[r]);
     if (missingRoots.length) {
       add("fail", `${op.operationId}: elements exist`, `Missing root element(s): ${missingRoots.join(", ")}`);
@@ -175,6 +176,10 @@ export function checkSchema({ xsdText, currentXsdText, manifest, samples }) {
         doc = sampleParser.parse(samples[spec.sample]);
       } catch {
         add("fail", `${op.operationId}: ${side} sample`, `${spec.sample} isn't valid XML.`);
+        continue;
+      }
+      if (!doc[spec.element]) {
+        add("fail", `${op.operationId}: ${side} sample`, `${spec.sample} should start with <${spec.element}>.`);
         continue;
       }
       const missing = Object.entries(flatten(next, spec.element))
@@ -195,4 +200,94 @@ export function checkSchema({ xsdText, currentXsdText, manifest, samples }) {
   else add("pass", "Breaking changes", `None. ${diff.length} non-breaking change(s).`);
 
   return { ok: !checks.some((c) => c.status === "fail"), checks, diff, version: next.version, currentVersion: current?.version };
+}
+
+// ---------------------------------------------------------------------------
+// New APIs
+// ---------------------------------------------------------------------------
+
+const SAMPLE_VALUES = {
+  string: "string",
+  decimal: "0.00",
+  int: "0",
+  integer: "0",
+  long: "0",
+  boolean: "true",
+  date: "2026-12-01",
+  dateTime: "2026-12-01T17:00:00Z",
+};
+
+/** A sample XML document for a root element, built from the schema (every element, placeholder values). */
+export function skeletonXml(xsd, rootName) {
+  const lines = ['<?xml version="1.0" encoding="UTF-8"?>'];
+  const valueFor = (name, el) => {
+    if (name === "ApplicationId") return "{applicationId}";
+    if (name === "LenderId") return "{lenderId}";
+    const st = el.simpleType?.[0] ?? xsd.simpleTypes[localName(el["@_type"])];
+    const first = st?.restriction?.enumeration?.[0]?.["@_value"];
+    if (first) return first;
+    const base = localName(st?.restriction?.["@_base"] ?? el["@_type"]);
+    return SAMPLE_VALUES[base] ?? "string";
+  };
+  const write = (el, name, indent, depth, isRoot) => {
+    const ct = el.complexType?.[0] ?? xsd.complexTypes[localName(el["@_type"])];
+    const ns = isRoot && xsd.namespace ? ` xmlns="${xsd.namespace}"` : "";
+    if (!ct || depth > 8) {
+      lines.push(`${indent}<${name}${ns}>${valueFor(name, el)}</${name}>`);
+      return;
+    }
+    lines.push(`${indent}<${name}${ns}>`);
+    for (const g of [...(ct.sequence ?? []), ...(ct.all ?? []), ...(ct.choice ?? [])]) {
+      for (const child of g.element ?? []) write(child, child["@_name"], indent + "  ", depth + 1, false);
+    }
+    lines.push(`${indent}</${name}>`);
+  };
+  const root = xsd.elements[rootName];
+  if (!root) throw new Error(`No root element ${rootName} in the schema.`);
+  write(root, rootName, "", 0, true);
+  return lines.join("\n") + "\n";
+}
+
+/** Root elements no existing API uses yet (candidates for a new API). */
+export function unusedRoots(xsd, manifest) {
+  const used = new Set(manifest.operations.flatMap((o) => [o.request?.element, o.response?.element]).filter(Boolean));
+  return Object.keys(xsd.elements).filter((r) => !used.has(r));
+}
+
+const METHODS = ["get", "post", "put", "patch", "delete"];
+
+/** Field-level checks for APIs being added (the sample checks run in checkSchema). */
+export function checkNewOperations(newOps, manifest, xsd) {
+  const out = [];
+  const ids = new Set(manifest.operations.map((o) => o.operationId));
+  const routes = new Set(manifest.operations.map((o) => `${o.method} ${o.path}`));
+  const cats = new Set(manifest.categories.map((c) => c.id));
+  for (const op of newOps) {
+    const name = op.operationId || "(new API)";
+    const problems = [];
+    if (!/^[a-z][A-Za-z0-9]*$/.test(op.operationId ?? "")) problems.push("Name it in camelCase, e.g. getRefinanceOffers.");
+    else if (ids.has(op.operationId)) problems.push(`An API called ${op.operationId} already exists.`);
+    if (!METHODS.includes(op.method)) problems.push("Pick a method.");
+    if (!/^\/consumer\/v\d+\/lenders\/\{lenderId\}(\/[\w{}-]+)+$/.test(op.path ?? ""))
+      problems.push("Path must start with /consumer/v1/lenders/{lenderId}/ so lender scoping applies.");
+    else if (routes.has(`${op.method} ${op.path}`)) problems.push(`${op.method.toUpperCase()} ${op.path} already exists.`);
+    if (!op.summary?.trim()) problems.push("Add a short summary.");
+    if (!op.response?.element || !xsd.elements[op.response.element]) problems.push("Pick a response element from the schema.");
+    if (op.request && !xsd.elements[op.request.element]) problems.push("Pick a request element from the schema.");
+    if (op.request && op.method === "get") problems.push("GET requests can't have a request body; use POST.");
+    if (!op.request && ["post", "put", "patch"].includes(op.method)) problems.push(`${op.method.toUpperCase()} needs a request element.`);
+    if ((op.categories ?? []).some((c) => !cats.has(c))) problems.push("Unknown integration category.");
+    out.push(
+      problems.length
+        ? { status: "fail", title: `New API ${name}`, detail: problems.join(" ") }
+        : {
+            status: "pass",
+            title: `New API ${name}`,
+            detail: `${op.method.toUpperCase()} ${op.path}. ${
+              (op.categories ?? []).length ? `Grantable to ${op.categories.join(", ")}` : "Internal: no partner can be granted it"
+            }; no partner has it until an approver ticks it.`,
+          },
+    );
+  }
+  return out;
 }
