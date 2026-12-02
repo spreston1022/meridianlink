@@ -67,7 +67,7 @@ Deployed on Zuplo (this repo is connected via GitHub), set these environment var
 
 | Var | Purpose |
 | --- | --- |
-| `ZUPLO_DEVELOPER_API_KEY` | Lets approvals create consumers + issue keys. Without it an in-memory registry is used (keys aren't real). |
+| `ML_DEVELOPER_API_KEY` | Lets approvals create consumers + issue keys. Without it an in-memory registry is used (keys aren't real). |
 | `ADMIN_EMAIL_DOMAINS` / `ADMIN_EMAILS` | Who's MeridianLink staff (verified email). Default domains: `meridianlink.com,zuplo.com`. |
 | `ALERT_WEBHOOK_URL` | Optional Slack/Teams webhook for blocked-call alerts. |
 
