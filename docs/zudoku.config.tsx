@@ -120,9 +120,12 @@ const config: ZudokuConfig = {
   // no spec is published as a static file.
   apis: [{
     type: "url",
-    input: SPEC_URL,
+    // Zudoku preloads URL specs from the page <head> without the viewer's
+    // login, and a later fetch reuses that 401. The `?preload` suffix makes
+    // the preload a different URL; the portal's fetch wrapper requests the
+    // real SPEC_URL, signed (src/partner-context.tsx).
+    input: `${SPEC_URL}?preload`,
     path: "/reference",
-    skipPreload: true,
   } as any],
 
   plugins: [specSignerPlugin as any],
