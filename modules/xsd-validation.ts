@@ -11,6 +11,7 @@
 import { HttpProblems, ZuploContext, ZuploRequest } from "@zuplo/runtime";
 import { OPERATIONS, SCHEMA_VERSION } from "./generated/catalog";
 import { parseXml, XmlError, XmlNode } from "./xml";
+import { callNote } from "./audit";
 
 function hasPath(doc: any, path: string): boolean {
   const segs = path.split("/");
@@ -39,6 +40,7 @@ export default async function xsdValidation(
     doc = parseXml(body);
   } catch (err) {
     const e = err as XmlError;
+    callNote(context, "invalid", `Malformed XML: ${e.message} (line ${e.line ?? "?"})`);
     return HttpProblems.badRequest(request, context, {
       title: "Malformed XML",
       detail: `${e.message} (line ${e.line ?? "?"})`,
@@ -46,6 +48,7 @@ export default async function xsdValidation(
   }
 
   if (!doc[rule.root]) {
+    callNote(context, "invalid", `Expected <${rule.root}> as the root element.`);
     return HttpProblems.badRequest(request, context, {
       title: "Unexpected root element",
       detail: `Expected <${rule.root}> per consumer-api.xsd v${SCHEMA_VERSION}.`,
@@ -54,6 +57,7 @@ export default async function xsdValidation(
 
   const missing = rule.requiredElements.filter((p) => !hasPath(doc, p));
   if (missing.length) {
+    callNote(context, "invalid", `Missing required element(s): ${missing.join(", ")}`, { missing });
     return HttpProblems.badRequest(request, context, {
       title: "Request does not conform to XSD",
       detail: `Missing required element(s): ${missing.join(", ")}`,
@@ -74,6 +78,7 @@ export default async function xsdValidation(
     warnings["X-ML-Version-Mismatch"] = `sent=${sent}; current=${SCHEMA_VERSION}`;
     context.log.warn({ event: "ml.schema.version_mismatch", partnerId: request.user?.sub, sent });
   }
+  for (const [h, v] of Object.entries(warnings)) callNote(context, "warning", `${h}: ${v}`);
   context.custom.schemaWarnings = warnings;
   return request;
 }

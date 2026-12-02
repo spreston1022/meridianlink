@@ -66,6 +66,24 @@
           "issuer": "https://auth.zuplo.site/"
         }
       }
+    },
+    {
+      "name": "request-audit",
+      "policyType": "audit-log-inbound",
+      "handler": {
+        "export": "AuditLogInboundPolicy",
+        "module": "$import(@zuplo/runtime)",
+        "options": {
+          "eventTypeBase": "com.zuplo.api",
+          "include": {
+            "geolocation": false,
+            "ipAddress": false,
+            "queryParams": true,
+            "user": true
+          },
+          "samplingRate": 1
+        }
+      }
     }
   ]
 }

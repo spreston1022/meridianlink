@@ -167,6 +167,7 @@ function RequestRow({ r, onChange }: { r: Membership; onChange: () => void }) {
         )}
         {r.status === "approved" && (
           <>
+            <Button variant="outline" asChild><a href={`/calls?partner=${encodeURIComponent(r.id)}`}>View API calls</a></Button>
             <Button variant="outline" disabled={busy} onClick={() => act("", "PATCH", { status: "revoked" })}>Revoke</Button>
             <Button
               disabled={busy || ops.length === 0 || (tier === r.tier && competitor === r.competitor && !opsChanged && !docsChanged)}
