@@ -1,16 +1,17 @@
 /**
- * Partner onboarding (R1) + sandbox lender / API / UI access request (R4, R8, R9).
+ * Partner onboarding (R1; journey stages 2–3).
  *
- * Guided steps: account → NDA → business case → training → access request.
- * The request goes to MeridianLink for approval; nothing is provisioned and no
- * API key exists until a MeridianLink admin approves it.
+ * One-time readiness steps for a partner company: account, NDA, company and
+ * business case, technical training. Once done, partners request sandbox
+ * lenders on the Sandbox lenders page (R4), which MeridianLink approves.
  */
 import { useEffect, useState } from "react";
 import { Button, Head, Link } from "zudoku/components";
 import { useAuth } from "zudoku/hooks";
 import { isTrainingComplete } from "./TrainingComplete";
-import { Membership, refreshPartner, usePartner, usePortalApi } from "./partner-context";
-import { Field, fmt, inputCls, Panel, Pill, statusTone, OP_LABELS, categoryOps, OpPicker } from "./ui";
+import { usePartner } from "./partner-context";
+import { isOnboarded, profileDone, readProfile, saveProfile, type PartnerProfile } from "./partner-profile";
+import { Field, inputCls, Panel } from "./ui";
 
 const Step = ({ n, title, done, children }: { n: number; title: string; done: boolean; children?: React.ReactNode }) => (
   <li className="flex gap-4">
@@ -28,117 +29,29 @@ const Step = ({ n, title, done, children }: { n: number; title: string; done: bo
   </li>
 );
 
-function MembershipCard({ m }: { m: Membership }) {
-  return (
-    <Panel
-      title={
-        <span className="flex items-center gap-2">
-          {m.partnerName} · {m.categoryName}
-        </span>
-      }
-      right={<Pill tone={statusTone(m.status)}>{m.status}</Pill>}
-    >
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm md:grid-cols-4">
-        <div><dt className="text-muted-foreground">Tier</dt><dd>{m.tier ?? "-"}</dd></div>
-        <div><dt className="text-muted-foreground">Sandbox lender</dt><dd>{m.lenderId ?? "assigned on approval"}</dd></div>
-        <div><dt className="text-muted-foreground">Loan types</dt><dd>{m.loanTypes.join(", ")}</dd></div>
-        <div><dt className="text-muted-foreground">UI access</dt><dd><Pill tone={statusTone(m.uiAccess)}>{m.uiAccess}</Pill></dd></div>
-      </dl>
-      {m.status === "approved" && (
-        <div className="mt-4 space-y-2 text-sm">
-          <div className="text-muted-foreground">Endpoints you're entitled to (everything else is blocked at the gateway):</div>
-          <div className="flex flex-wrap gap-2">
-            {m.entitledOperations.map((o) => (
-              <Pill key={o} tone="blue">{OP_LABELS[o] ?? o}</Pill>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-3 pt-2">
-            <Button asChild><Link to="/settings/api-keys">View API key</Link></Button>
-            <Button variant="outline" asChild><Link to="/reference">My APIs</Link></Button>
-            <Button variant="outline" asChild>
-              <a href={`/postman/${m.category}.postman_collection.json`} download>Download Postman collection</a>
-            </Button>
-          </div>
-        </div>
-      )}
-      {m.status === "pending" && (
-        <p className="mt-3 text-sm text-muted-foreground">
-          Submitted {fmt(m.requestedAt)}. MeridianLink reviews requests and provisions a sandbox lender from the{" "}
-          {m.categoryName} template. You'll get an API key scoped to that lender once approved.
-        </p>
-      )}
-      {m.history && m.history.length > 0 && (
-        <details className="mt-4 text-sm">
-          <summary className="cursor-pointer text-muted-foreground">Activity ({m.history.length})</summary>
-          <ul className="mt-2 space-y-1">
-            {[...m.history].reverse().map((h, i) => (
-              <li key={i} className="font-mono text-xs">
-                {fmt(h.at)} · {h.actor} · <b>{h.action}</b> {h.detail && `· ${h.detail}`}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </Panel>
-  );
-}
-
-const DRAFT_KEY = "ml-onboarding-draft";
-
 export function OnboardingPage() {
   const auth = useAuth();
-  const api = usePortalApi();
-  const { me, effective } = usePartner();
-
+  const { me } = usePartner();
   const [training, setTraining] = useState(false);
-  useEffect(() => setTraining(isTrainingComplete()), []);
+  const [profile, setProfile] = useState<PartnerProfile>(readProfile);
+  const [loaded, setLoaded] = useState(false);
 
-  const [nda, setNda] = useState(false);
-  const [signer, setSigner] = useState("");
-  const [form, setForm] = useState({
-    partnerName: "",
-    category: "auto-lead-gen",
-    lenderName: "",
-    businessCase: "",
-    whitelistUrls: "",
-    uiAccess: false,
-    apis: categoryOps("auto-lead-gen"),
-  });
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState<string | null>(null);
-
-  // Keep the draft in this browser so leaving for training doesn't wipe it.
-  const [draftLoaded, setDraftLoaded] = useState(false);
   useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null");
-      if (saved) {
-        setNda(!!saved.nda);
-        setSigner(saved.signer ?? "");
-        setForm((f) => ({ ...f, ...saved.form }));
-      }
-    } catch {
-      /* ignore unreadable draft */
-    }
-    setDraftLoaded(true);
+    setTraining(isTrainingComplete());
+    setProfile(readProfile());
+    setLoaded(true);
   }, []);
   useEffect(() => {
-    if (!draftLoaded) return;
-    try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify({ nda, signer, form }));
-    } catch {
-      /* storage unavailable */
-    }
-  }, [draftLoaded, nda, signer, form]);
+    if (loaded) saveProfile(profile);
+  }, [loaded, profile]);
 
-  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
+  const set = (patch: Partial<PartnerProfile>) => setProfile((p) => ({ ...p, ...patch }));
 
   if (!auth.isAuthenticated) {
     return (
       <div className="mx-auto max-w-3xl py-12">
         <Head><title>Partner onboarding</title></Head>
-        <h1 className="mb-3 text-3xl font-bold">Partner onboarding</h1>
+        <h1 className="mb-3 text-3xl">Partner onboarding</h1>
         <p className="mb-6 text-muted-foreground">Create a partner account to start onboarding.</p>
         <div className="flex gap-3">
           <Button onClick={() => auth.signup()}>Create account</Button>
@@ -148,114 +61,59 @@ export function OnboardingPage() {
     );
   }
 
-  const memberships = me?.memberships ?? [];
-  const businessCaseDone = form.businessCase.trim().length > 0 && form.partnerName.trim().length > 0 && form.apis.length > 0;
-  const ready = nda && signer.trim().length > 0 && businessCaseDone && training;
-
-  const submit = async () => {
-    setSubmitting(true);
-    setError(null);
-    setSubmitted(null);
-    try {
-      await api("/portal/access-requests", {
-        method: "POST",
-        body: JSON.stringify({
-          ...form,
-          ndaAccepted: nda,
-          trainingCompleted: training,
-          whitelistUrls: form.whitelistUrls.split(/[\s,]+/).filter(Boolean),
-        }),
-      });
-      await refreshPartner(api);
-      try {
-        localStorage.removeItem(DRAFT_KEY);
-      } catch {
-        /* ignore */
-      }
-      setNda(false);
-      setSigner("");
-      setSubmitted(form.partnerName);
-      set({ partnerName: "", lenderName: "", businessCase: "", whitelistUrls: "", uiAccess: false });
-      document.getElementById("your-access")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    } catch (e: any) {
-      setError(e.message);
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const hasRequests = (me?.memberships ?? []).length > 0;
+  const ndaDone = profile.nda && profile.signer.trim().length > 0;
+  const companyDone = profile.partnerName.trim().length > 0 && profile.businessCase.trim().length > 0;
+  const ready = isOnboarded(profile, hasRequests);
 
   return (
     <div className="mx-auto max-w-4xl py-10">
       <Head><title>Partner onboarding</title></Head>
-      <h1 className="mb-1 text-3xl font-bold">Partner onboarding</h1>
-      <p className="mb-8 text-muted-foreground">
-        Complete each step to request a sandbox lender. MeridianLink approves every gate, and partners never reach production without validation and signoff.
+      <h1 className="mb-1 text-3xl">Partner onboarding</h1>
+      <p className="mb-8 max-w-3xl text-muted-foreground">
+        A one-time set of steps before you can request a sandbox lender. MeridianLink approves every gate, and partners never
+        reach production without validation and signoff.
       </p>
 
-      {effective.previewing && (
-        <div className="mb-6 rounded-md border border-amber-400 bg-amber-50 p-3 text-sm dark:bg-amber-950/30">
-          You're previewing as <b>{effective.previewing.partnerName}</b>. Docs and navigation reflect that partner. This page shows your own requests.
-        </div>
+      {ready && (
+        <Panel title="You're ready to request a sandbox lender">
+          <p className="text-sm text-muted-foreground">
+            {hasRequests
+              ? "You've already requested sandbox lenders. Manage them or request another on the Sandbox lenders page."
+              : "Onboarding is complete. Request a sandbox lender for your integration type; MeridianLink approves it and issues your API key."}
+          </p>
+          <div className="mt-4">
+            <Button asChild><Link to="/sandbox">Go to sandbox lenders</Link></Button>
+          </div>
+        </Panel>
       )}
 
-      {memberships.length > 0 && (
-        <div className="mb-10 space-y-4">
-          <h2 id="your-access" className="scroll-mt-24 text-xl font-semibold">Your access</h2>
-          {submitted && (
-            <div className="rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
-              Request for <b>{submitted}</b> submitted. MeridianLink will review it; it's listed below as pending.
-            </div>
-          )}
-          {memberships.map((m) => <MembershipCard key={m.id} m={m} />)}
-        </div>
-      )}
-
-      <h2 className="mb-4 text-xl font-semibold">{memberships.length ? "Request another integration" : "Get started"}</h2>
-      <ol>
+      <ol className="mt-8">
         <Step n={1} title="Account created" done>
-          Signed in as <b>{me?.identity.email ?? auth.profile?.email}</b>
+          Signed in as <b>{me?.identity.email ?? "…"}</b>
         </Step>
 
-        <Step n={2} title="Mutual NDA" done={nda && signer.trim().length > 0}>
+        <Step n={2} title="Mutual NDA" done={ndaDone}>
           <div className="space-y-2 rounded-md border p-3">
             <p className="text-muted-foreground">
               Partner agrees to keep MeridianLink API documentation, sandbox data and roadmap information confidential… <i>(full NDA text)</i>
             </p>
             <label className="flex items-center gap-2">
-              <input type="checkbox" checked={nda} onChange={(e) => setNda(e.target.checked)} />
+              <input id="nda" type="checkbox" checked={profile.nda} onChange={(e) => set({ nda: e.target.checked })} />
               I have read and accept the NDA on behalf of my company
             </label>
-            <input className={inputCls + " w-full md:w-80"} placeholder="Full name (signature)" value={signer} onChange={(e) => setSigner(e.target.value)} />
+            <input id="nda-signer" className={inputCls + " md:w-80"} value={profile.signer} onChange={(e) => set({ signer: e.target.value })} placeholder="Full name (signature)" />
           </div>
         </Step>
 
-        <Step n={3} title="Business case & integration details" done={businessCaseDone}>
+        <Step n={3} title="Company and business case" done={companyDone}>
           <div className="grid gap-4 md:grid-cols-2">
             <Field label="Company name">
-              <input className={inputCls} value={form.partnerName} onChange={(e) => set({ partnerName: e.target.value })} placeholder="Acme Auto Leads" />
-            </Field>
-            <Field label="Integration category" hint="Sets your loan types and sandbox template, and suggests a starting set of APIs below.">
-              <select
-                className={inputCls}
-                value={form.category}
-                onChange={(e) => set({ category: e.target.value, apis: categoryOps(e.target.value) })}
-              >
-                {(me?.categories ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
+              <input id="company" className={inputCls} value={profile.partnerName} onChange={(e) => set({ partnerName: e.target.value })} placeholder="Acme Auto Leads" />
             </Field>
             <Field label="Business case" hint="Who it's for, pilot clients, expected volume">
-              <textarea className={inputCls} rows={3} value={form.businessCase} onChange={(e) => set({ businessCase: e.target.value })} />
+              <textarea id="business-case" className={inputCls} rows={3} value={profile.businessCase} onChange={(e) => set({ businessCase: e.target.value })} />
             </Field>
-            <Field label="Whitelisting URLs" hint="Callback / origin URLs (comma or newline separated)">
-              <textarea className={inputCls} rows={3} value={form.whitelistUrls} onChange={(e) => set({ whitelistUrls: e.target.value })} placeholder="https://api.acme-leads.example/callbacks" />
-            </Field>
-          </div>
-          <div className="mt-4">
-            <div className="mb-1 text-sm font-medium">MeridianLink APIs needed</div>
-            <div className="mb-2 text-xs text-muted-foreground">Pick only what you need. MeridianLink approves each API individually.</div>
-            <OpPicker value={form.apis} onChange={(apis) => set({ apis })} />
           </div>
         </Step>
 
@@ -263,32 +121,18 @@ export function OnboardingPage() {
           {training ? (
             "Completed."
           ) : (
-            <span>
+            <>
               Complete the <Link className="underline" to="/training/marketplace-apis">training modules</Link>, then mark them complete.
-            </span>
+            </>
           )}
         </Step>
 
-        <Step n={5} title="Request sandbox lender" done={false}>
-          <div className="space-y-3">
-            <Field label="Preferred sandbox lender name (optional)">
-              <input className={inputCls + " md:w-80"} value={form.lenderName} onChange={(e) => set({ lenderName: e.target.value })} placeholder="Acme Sandbox CU" />
-            </Field>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={form.uiAccess} onChange={(e) => set({ uiAccess: e.target.checked })} />
-              Also request lender UI access (limited to your own sandbox lender)
-            </label>
-            {error && <div className="text-sm text-red-600">{error}</div>}
-            <Button disabled={!ready || submitting} onClick={submit}>
-              {submitting ? "Submitting…" : "Submit for MeridianLink approval"}
-            </Button>
-            {submitted && (
-              <div className="text-sm text-emerald-700 dark:text-emerald-300">
-                ✓ Request for <b>{submitted}</b> submitted. See <a className="underline" href="#your-access">Your access</a> above. Fill in the form again only to request another integration.
-              </div>
-            )}
-            {!ready && !submitted && <div className="text-xs text-muted-foreground">Complete steps 2–4 first.</div>}
-          </div>
+        <Step n={5} title="Request a sandbox lender" done={hasRequests}>
+          {profileDone(profile) && training ? (
+            <Link className="underline" to="/sandbox">Continue to Sandbox lenders →</Link>
+          ) : (
+            <span className="text-muted-foreground">Unlocks once steps 2–4 are complete.</span>
+          )}
         </Step>
       </ol>
     </div>
