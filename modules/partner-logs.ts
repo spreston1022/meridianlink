@@ -46,7 +46,9 @@ async function allowedPartners(request: ZuploRequest, context: ZuploContext) {
   const approved = me.email
     ? (await listMemberships(me.email)).filter((m) => m.metadata.status === "approved")
     : [];
-  return { me, partners: approved.map((m) => ({ id: m.id, name: m.metadata.partnerName, lenderId: m.metadata.lenderId })) };
+  // A partner with several integrations can narrow to one of their own.
+  const mine = asked ? approved.filter((m) => m.id === asked) : approved;
+  return { me, partners: mine.map((m) => ({ id: m.id, name: m.metadata.partnerName, lenderId: m.metadata.lenderId })) };
 }
 
 const notApproved = (request: ZuploRequest, context: ZuploContext) =>

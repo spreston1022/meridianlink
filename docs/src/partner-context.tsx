@@ -126,6 +126,16 @@ export function findPersona(id: string | null): Persona | null {
   return PERSONAS.find((p) => p.id === id) ?? null;
 }
 
+/**
+ * Partner whose calls the logs should show while staff preview a real
+ * approved partner: its ID. "sample" for sample personas (no real calls),
+ * null when not previewing.
+ */
+export function previewPartnerId(previewId: string | null): string | null {
+  if (!previewId) return null;
+  return previewId.startsWith("req:") ? previewId.slice(4) : "sample";
+}
+
 /** Headers asking the gateway for a persona's view (honoured only for staff). */
 export function previewHeaders(p: Persona | null): Record<string, string> {
   if (!p) return {};
