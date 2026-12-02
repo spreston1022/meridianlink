@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "MeridianLink Consumer API: Auto Lead Gen",
-    "description": "Submit vehicle loan leads and track their status.\n\nGenerated from consumer-api.xsd v1.2. Set {{apiKey}} and {{lenderId}} from the Partner Portal.",
+    "description": "Submit vehicle loan leads and track their status.\n\nGenerated from consumer-api.xsd v1.3. Set {{apiKey}} and {{lenderId}} from the Partner Portal.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -44,7 +44,7 @@
           },
           {
             "key": "X-ML-Schema-Version",
-            "value": "1.2"
+            "value": "1.3"
           },
           {
             "key": "Content-Type",
@@ -87,7 +87,7 @@
               },
               {
                 "key": "X-ML-Schema-Version",
-                "value": "1.2"
+                "value": "1.3"
               },
               {
                 "key": "Content-Type",
@@ -140,7 +140,7 @@
           },
           {
             "key": "X-ML-Schema-Version",
-            "value": "1.2"
+            "value": "1.3"
           }
         ],
         "url": {
@@ -171,7 +171,7 @@
               },
               {
                 "key": "X-ML-Schema-Version",
-                "value": "1.2"
+                "value": "1.3"
               }
             ],
             "url": {
@@ -198,6 +198,104 @@
             }
           ],
           "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ApplicationStatusResponse xmlns=\"urn:meridianlink:consumer:v1\">\n  <ApplicationId>{applicationId}</ApplicationId>\n  <LoanType>VL</LoanType>\n  <Status>IN_REVIEW</Status>\n  <UpdatedAt>2026-12-01T17:22:40Z</UpdatedAt>\n  <Condition>Proof of income required</Condition>\n  <Condition>Verify insurance binder</Condition>\n</ApplicationStatusResponse>"
+        }
+      ]
+    },
+    {
+      "name": "Get refinance offers",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/xml"
+          },
+          {
+            "key": "X-ML-Schema-Version",
+            "value": "1.3"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/xml"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/consumer/v1/lenders/{{lenderId}}/applications/{{applicationId}}/refinance-offers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "consumer",
+            "v1",
+            "lenders",
+            "{{lenderId}}",
+            "applications",
+            "{{applicationId}}",
+            "refinance-offers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<RefinanceOfferRequest xmlns=\"urn:meridianlink:consumer:v1\">\n  <ApplicationId>{applicationId}</ApplicationId>\n  <CurrentRate>8.49</CurrentRate>\n  <CurrentBalance>21450.00</CurrentBalance>\n  <TermMonths>60</TermMonths>\n</RefinanceOfferRequest>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "Sample response",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/xml"
+              },
+              {
+                "key": "X-ML-Schema-Version",
+                "value": "1.3"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/xml"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consumer/v1/lenders/{{lenderId}}/applications/{{applicationId}}/refinance-offers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consumer",
+                "v1",
+                "lenders",
+                "{{lenderId}}",
+                "applications",
+                "{{applicationId}}",
+                "refinance-offers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<RefinanceOfferRequest xmlns=\"urn:meridianlink:consumer:v1\">\n  <ApplicationId>{applicationId}</ApplicationId>\n  <CurrentRate>8.49</CurrentRate>\n  <CurrentBalance>21450.00</CurrentBalance>\n  <TermMonths>60</TermMonths>\n</RefinanceOfferRequest>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/xml"
+            }
+          ],
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<RefinanceOfferResponse xmlns=\"urn:meridianlink:consumer:v1\">\n  <ApplicationId>{applicationId}</ApplicationId>\n  <LoanType>VL</LoanType>\n  <Offer>\n    <Rate>6.24</Rate>\n    <TermMonths>60</TermMonths>\n    <MonthlyPayment>417.18</MonthlyPayment>\n  </Offer>\n  <Offer>\n    <Rate>6.74</Rate>\n    <TermMonths>48</TermMonths>\n    <MonthlyPayment>510.62</MonthlyPayment>\n  </Offer>\n</RefinanceOfferResponse>"
         }
       ]
     }
