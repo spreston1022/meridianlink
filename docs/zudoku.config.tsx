@@ -124,6 +124,8 @@ const config: ZudokuConfig = {
           display: () => !!(globalThis as any).__mlCan?.approved(),
         },
         { type: "doc", file: "api/postman", icon: "download" },
+        // XSD change report (generated); validation itself happens in the playground + gateway logs.
+        { type: "doc", file: "validation/schema-changes", label: "Schema changes", icon: "git-compare" },
       ],
     },
     {
@@ -134,12 +136,6 @@ const config: ZudokuConfig = {
       label: "Knowledge Base",
       element: <KnowledgeBasePage />,
       display: "auth",
-    },
-    {
-      type: "category",
-      label: "Validation",
-      display: "auth",
-      items: ["validation/request-viewer", "validation/schema-changes"],
     },
     {
       type: "custom-page",
