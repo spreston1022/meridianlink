@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<RefinanceOfferResponse xmlns="urn:meridianlink:consumer:v1">
+  <ApplicationId>{applicationId}</ApplicationId>
+  <LoanType>VL</LoanType>
+  <Offer>
+    <Rate>6.24</Rate>
+    <TermMonths>60</TermMonths>
+    <MonthlyPayment>417.18</MonthlyPayment>
+  </Offer>
+  <Offer>
+    <Rate>6.74</Rate>
+    <TermMonths>48</TermMonths>
+    <MonthlyPayment>510.62</MonthlyPayment>
+  </Offer>
+</RefinanceOfferResponse>
