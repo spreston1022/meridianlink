@@ -58,6 +58,7 @@ export interface Category {
   name: string;
   description: string;
   loanTypes: readonly string[];
+  sandboxTemplate?: string;
 }
 
 export interface Me {
