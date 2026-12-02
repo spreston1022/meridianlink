@@ -12,7 +12,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { Head, Markdown, Spinner, useMDXComponents } from "zudoku/components";
-import { findPersona, previewHeaders, usePartner, usePortalApi } from "./partner-context";
+import { findPersona, previewHeaders, previewPartnerId, usePartner, usePortalApi } from "./partner-context";
 import { OP_LABELS, Panel, Pill } from "./ui";
 
 type Param = { name: string; in: string; required?: boolean; description?: string; example?: string; schema?: any };
@@ -82,13 +82,20 @@ function matchesOperation(op: Op, call: Call) {
 /** Recent calls to this API with the gateway's log lines (from /portal/logs). */
 function GatewayLog({ op, refreshKey }: { op: Op; refreshKey: number }) {
   const api = usePortalApi();
+  const { previewId } = usePartner();
+  const previewing = previewPartnerId(previewId);
   const [calls, setCalls] = useState<Call[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const load = async () => {
     setLoading(true);
     try {
-      const r = await api<{ calls: Call[] }>("/portal/logs");
+      if (previewing === "sample") {
+        setCalls([]);
+        return;
+      }
+      // While previewing a real partner, show only that partner's calls.
+      const r = await api<{ calls: Call[] }>(`/portal/logs${previewing ? `?partnerId=${encodeURIComponent(previewing)}` : ""}`);
       setCalls(r.calls.filter((c) => matchesOperation(op, c)).slice(0, 5));
       setError(null);
     } catch (e: any) {

@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { Button, Head, Spinner } from "zudoku/components";
-import { usePortalApi } from "./partner-context";
+import { previewPartnerId, usePartner, usePortalApi } from "./partner-context";
 import { Pill } from "./ui";
 
 type Line = { time: string; severity: string; message: string };
@@ -31,13 +31,23 @@ const LINE_TONE: Record<string, string> = {
 
 export function CallLogPage() {
   const api = usePortalApi();
-  const partnerId = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("partner");
+  const { me, previewId } = usePartner();
+  const fromUrl = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("partner");
+  const previewing = previewPartnerId(previewId);
+  const [picked, setPicked] = useState("");
+  // Which partner's calls to show: a staff link (?partner=), the partner being previewed, or the viewer's pick.
+  const partnerId = fromUrl ?? (previewing && previewing !== "sample" ? previewing : null) ?? (picked || null);
+  const myIntegrations = (me?.memberships ?? []).filter((m) => m.status === "approved");
   const [calls, setCalls] = useState<Call[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [auto, setAuto] = useState(true);
 
   const load = async () => {
+    if (previewing === "sample" && !fromUrl) {
+      setCalls([]);
+      return;
+    }
     setLoading(true);
     try {
       const r = await api<{ calls: Call[] }>(`/portal/logs${partnerId ? `?partnerId=${encodeURIComponent(partnerId)}` : ""}`);
@@ -56,7 +66,7 @@ export function CallLogPage() {
     const id = window.setInterval(load, 10_000);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auto, partnerId]);
+  }, [auto, partnerId, previewing]);
 
   return (
     <div className="mx-auto max-w-6xl py-10">
@@ -71,7 +81,22 @@ export function CallLogPage() {
             allowed or blocked and why, missing XML elements, and warnings for deprecated fields or old schema versions.
           </p>
         </div>
-        <div className="flex items-center gap-3 text-sm">
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          {!fromUrl && !previewing && myIntegrations.length > 1 && (
+            <select
+              id="calls-partner"
+              className="rounded-md border bg-background px-2 py-1"
+              value={picked}
+              onChange={(e) => setPicked(e.target.value)}
+            >
+              <option value="">All my integrations</option>
+              {myIntegrations.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.partnerName} · {m.lenderId}
+                </option>
+              ))}
+            </select>
+          )}
           <label className="flex items-center gap-1">
             <input id="auto-refresh" type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Auto-refresh
           </label>
@@ -89,7 +114,9 @@ export function CallLogPage() {
       )}
       {calls && calls.length === 0 && (
         <div className="rounded-md border p-8 text-center text-muted-foreground">
-          No calls yet. Use <em>Try it</em> on My APIs, or curl with your API key; calls appear here within a few seconds.
+          {previewing === "sample" && !fromUrl
+            ? "Sample personas don't make real calls. Preview an approved partner to see theirs."
+            : "No calls yet. Use Open in Playground on My APIs; calls appear here within a few seconds."}
         </div>
       )}
       {calls && calls.length > 0 && (
