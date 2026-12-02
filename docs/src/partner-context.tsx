@@ -104,6 +104,7 @@ export interface Persona {
   competitor: boolean;
   operations: string[];
   docs?: string[]; // explicit article list; omitted = default rules
+  lenderId?: string; // real approved partners: their sandbox lender (pre-fills the playground)
 }
 
 export const PERSONAS: Persona[] = [
@@ -316,7 +317,13 @@ export function PartnerContextLoader() {
       first.current = false;
       return;
     }
-    navigate(location.pathname + location.search + location.hash, { replace: true });
+    const here = () => window.location.pathname + window.location.search + window.location.hash;
+    navigate(here(), { replace: true });
+    // The top navigation doesn't always pick up the change on the first pass
+    // after a full page load (e.g. Support while previewing a partner), so
+    // re-evaluate once more after the render settles.
+    const t = window.setTimeout(() => navigate(here(), { replace: true }), 400);
+    return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me, previewId]);
 

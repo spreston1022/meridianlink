@@ -17,6 +17,7 @@ const personaFor = (m: Membership): Persona => ({
   competitor: m.competitor,
   operations: m.entitledOperations,
   docs: m.docs,
+  lenderId: m.lenderId ?? undefined,
 });
 
 export function PreviewAs() {

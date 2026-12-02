@@ -315,7 +315,8 @@ export function ApiReferencePage() {
   }, [ops, spec]);
 
   // Pre-fill the playground with the partner's own sandbox lender, when there is one.
-  const lenderId = persona ? undefined : me?.memberships.find((m) => m.status === "approved")?.lenderId ?? undefined;
+  // Previewing a real partner: their lender. Sample personas have none.
+  const lenderId = persona ? persona.lenderId : me?.memberships.find((m) => m.status === "approved")?.lenderId ?? undefined;
   const sampleApp = `APP-${(persona?.loanTypes ?? effective.loanTypes)[0] ?? "VL"}-20261201-0042`;
   const values: Record<string, string> = { ...(lenderId ? { lenderId } : {}), applicationId: sampleApp };
   const server = spec?.servers?.[0]?.url ?? "";
