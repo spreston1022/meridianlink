@@ -172,7 +172,20 @@ const readPreview = () => {
   }
 };
 
-let state: State = { me: null, loading: false, previewId: typeof window !== "undefined" ? readPreview() : null };
+// Last-known /portal/me for this tab. Zudoku evaluates top-navigation display
+// rules when sign-in state settles, which is before /portal/me returns, so
+// without this an access-gated tab (e.g. Support) stays hidden until the next
+// navigation. It's refreshed from the gateway on every load, and the gateway
+// enforces access regardless of what the nav shows.
+const ME_CACHE = "ml-me-cache";
+const readMeCache = (): Me | null => {
+  try {
+    return typeof window !== "undefined" ? (JSON.parse(sessionStorage.getItem(ME_CACHE) ?? "null") as Me | null) : null;
+  } catch {
+    return null;
+  }
+};
+let state: State = { me: readMeCache(), loading: false, previewId: typeof window !== "undefined" ? readPreview() : null };
 const listeners = new Set<() => void>();
 // ---------------------------------------------------------------------------
 // Partner-facing APIs. Loaded from the gateway (/portal/me), which reads the
@@ -200,6 +213,14 @@ const setState = (patch: Partial<State>) => {
     for (const o of operations) OP_LABELS[o.id] = o.summary;
   }
   state = { ...state, ...patch };
+  if ("me" in patch) {
+    try {
+      if (patch.me) sessionStorage.setItem(ME_CACHE, JSON.stringify(patch.me));
+      else sessionStorage.removeItem(ME_CACHE);
+    } catch {
+      /* ignore */
+    }
+  }
   listeners.forEach((l) => l());
 };
 const subscribe = (l: () => void) => {
@@ -305,8 +326,9 @@ export function PartnerContextLoader() {
   };
 
   useEffect(() => {
-    if (auth.isAuthenticated && !me && !loading) void refresh();
-    if (!auth.isAuthenticated && me) partnerStore.reset();
+    // Always refresh after sign-in; a cached copy only covers the first render.
+    if (auth.isAuthenticated && !loading) void refresh();
+    if (!auth.isAuthenticated && !(auth as any).isPending && me) partnerStore.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth.isAuthenticated]);
 
@@ -317,13 +339,7 @@ export function PartnerContextLoader() {
       first.current = false;
       return;
     }
-    const here = () => window.location.pathname + window.location.search + window.location.hash;
-    navigate(here(), { replace: true });
-    // The top navigation doesn't always pick up the change on the first pass
-    // after a full page load (e.g. Support while previewing a partner), so
-    // re-evaluate once more after the render settles.
-    const t = window.setTimeout(() => navigate(here(), { replace: true }), 400);
-    return () => window.clearTimeout(t);
+    navigate(location.pathname + location.search + location.hash, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me, previewId]);
 
