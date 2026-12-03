@@ -554,6 +554,60 @@
           }
         }
       }
+    },
+    "/portal/site-gate": {
+      "get": {
+        "operationId": "siteGateStatus",
+        "summary": "Whether the shared site password is on, and whether a saved pass is still valid",
+        "tags": [
+          "Partner Portal"
+        ],
+        "x-zuplo-route": {
+          "label": "Whether the shared site password is on, and whether a saved pass is still valid",
+          "corsPolicy": "anything-goes",
+          "handler": {
+            "export": "siteGateStatus",
+            "module": "$import(./modules/site-gate)",
+            "options": {}
+          },
+          "policies": {
+            "inbound": []
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "Whether the shared site password is on, and whether a saved pass is still valid."
+      },
+      "post": {
+        "operationId": "siteGateLogin",
+        "summary": "Check the shared site username and password",
+        "tags": [
+          "Partner Portal"
+        ],
+        "x-zuplo-route": {
+          "label": "Check the shared site username and password",
+          "corsPolicy": "anything-goes",
+          "handler": {
+            "export": "siteGateLogin",
+            "module": "$import(./modules/site-gate)",
+            "options": {}
+          },
+          "policies": {
+            "inbound": [
+              "site-gate-rate-limit"
+            ]
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "Check the shared site username and password."
+      }
     }
   }
 }

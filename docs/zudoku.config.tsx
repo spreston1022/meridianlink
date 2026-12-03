@@ -11,6 +11,7 @@ import { SupportPage } from "./src/SupportPage";
 import { CallLogPage } from "./src/CallLogPage";
 import { VersionCheck } from "./src/VersionCheck";
 import { PreviewAs } from "./src/PreviewAs";
+import { SiteGate } from "./src/SiteGate";
 import { Restricted } from "./src/Restricted";
 import { ModuleRead, TrainingComplete } from "./src/TrainingComplete";
 
@@ -196,6 +197,7 @@ const config: ZudokuConfig = {
         <PartnerContextLoader />
         <VersionCheck />
         <PreviewAs />
+        <SiteGate />
       </>
     ),
   },
