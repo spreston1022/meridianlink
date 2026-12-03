@@ -490,14 +490,29 @@ export function SchemaPublishingPage() {
                   />
                 </label>
                 {!source.publishConfigured && (
-                  <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
-                    Publishing isn't connected to GitHub yet. Add <code>ML_GITHUB_TOKEN</code> and <code>ML_GITHUB_REPO</code> to the
-                    gateway's environment variables. The checks above still work.
+                  <div className="rounded-md border bg-muted/40 p-4">
+                    <div className="mb-1 font-medium">Publishing is turned off in this demo</div>
+                    <p className="mb-2 text-muted-foreground">
+                      The checks above are real. In your setup, <b>Publish</b> connects to MeridianLink's own source control
+                      (GitHub, GitLab, Bitbucket or Azure DevOps) and:
+                    </p>
+                    <ol className="mb-2 list-decimal space-y-1 pl-5 text-muted-foreground">
+                      <li>Opens a pull request with the new XSD, the outgoing version kept in history, the sample payloads and any new APIs.</li>
+                      <li>Runs the same checks in CI and regenerates the OpenAPI, gateway routes, XML validation rules, API docs and Postman collections.</li>
+                      <li>Waits for your team's review. Nothing changes for partners until the pull request is merged.</li>
+                      <li>On merge, the gateway and this portal redeploy together, and the schema change report updates under API Reference.</li>
+                    </ol>
+                    <p className="text-muted-foreground">
+                      We ran this end to end during the build (v1.3 was published this way). It's disconnected here so the demo
+                      doesn't write to anyone's repository.
+                    </p>
                   </div>
                 )}
                 <div className="flex flex-wrap items-center gap-3">
                   <Button disabled={!report.ok || publishing || !source.publishConfigured} onClick={publish}>
-                    {publishing
+                    {!source.publishConfigured
+                      ? "Publish (off in this demo)"
+                      : publishing
                       ? "Opening pull request…"
                       : `Publish v${report.version ?? "?"}${drafts.length ? ` with ${drafts.length} new API${drafts.length > 1 ? "s" : ""}` : ""}`}
                   </Button>
