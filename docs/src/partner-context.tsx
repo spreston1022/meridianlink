@@ -250,7 +250,14 @@ export const partnerStore = {
     }
     partnerStore.setPreview(p.id);
   },
-  reset: () => setState({ me: null, loading: false, error: undefined }),
+  reset: () => {
+    try {
+      sessionStorage.removeItem("ml-nav-reloaded"); // next sign-in may reload once again
+    } catch {
+      /* ignore */
+    }
+    setState({ me: null, loading: false, error: undefined });
+  },
 };
 
 export function getEffective(): Effective {
@@ -304,6 +311,39 @@ export function usePortalApi() {
   };
 }
 
+/** What the top navigation depends on: staff or not, and which integrations are approved. */
+const navSignature = (me: Me | null) =>
+  me
+    ? JSON.stringify([
+        !!me.identity.isAdmin,
+        me.memberships
+          .filter((m) => m.status === "approved")
+          .map((m) => m.id)
+          .sort(),
+      ])
+    : "";
+
+const NAV_RELOAD_KEY = "ml-nav-reloaded";
+let pendingNavReload: string | null = null;
+const isAuthCallback = () => typeof window !== "undefined" && /callback/i.test(window.location.pathname);
+
+function reloadForNav(signature: string) {
+  if (typeof window === "undefined") return;
+  if (isAuthCallback()) {
+    pendingNavReload = signature;
+    return;
+  }
+  pendingNavReload = null;
+  try {
+    // At most one reload per access change, so a failure can never loop.
+    if (sessionStorage.getItem(NAV_RELOAD_KEY) === signature) return;
+    sessionStorage.setItem(NAV_RELOAD_KEY, signature);
+  } catch {
+    return; // no storage: skip rather than risk a reload loop
+  }
+  window.location.reload();
+}
+
 /**
  * Mounted once (via a slot). Loads /portal/me after login and re-renders the
  * router so navigation `display` rules and protected routes re-evaluate.
@@ -316,14 +356,24 @@ export function PartnerContextLoader() {
   const { me, loading, previewId } = usePartner();
 
   const refresh = async () => {
+    const before = navSignature(state.me);
     setState({ loading: true });
     try {
       const data = await api<Me>("/portal/me");
       setState({ me: data, loading: false, error: undefined });
+      // Zudoku only decides which top-nav tabs to show on a full render, so
+      // when access changes (first sign-in in this tab, a new approval),
+      // reload once to show the right tabs straight away.
+      if (navSignature(data) !== before) reloadForNav(navSignature(data));
     } catch (e) {
       setState({ loading: false, error: String(e) });
     }
   };
+
+  // A reload requested during the sign-in redirect waits until it finishes.
+  useEffect(() => {
+    if (pendingNavReload && !isAuthCallback()) reloadForNav(pendingNavReload);
+  }, [location.pathname]);
 
   useEffect(() => {
     // Always refresh after sign-in; a cached copy only covers the first render.
