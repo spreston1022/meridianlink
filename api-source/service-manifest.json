@@ -3,7 +3,7 @@
   "title": "MeridianLink Consumer API",
   "description": "XML APIs for submitting and servicing consumer loan applications. Generated from the Consumer service XSD and sample payloads.",
   "xsd": "consumer-api.xsd",
-  "previousXsd": "history/consumer-api.v1.2.xsd",
+  "previousXsd": "history/consumer-api.v1.3.xsd",
   "categories": [
     {
       "id": "auto-lead-gen",

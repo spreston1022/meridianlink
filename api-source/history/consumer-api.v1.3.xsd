@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  MeridianLink Consumer API — service schema (POC sample).
+
+  This XSD + the sample payloads in ./samples (api-source/samples) are the ONLY source of truth.
+  `npm run generate` turns them into:
+    - config/routes.oas.json          (gateway routes + policies)
+    - docs/apis/*.oas.json            (category-filtered API reference + try-it)
+    - docs/public/postman/*.json      (Postman collections per category)
+    - modules/generated/catalog.ts    (entitlements + validation rules used at runtime)
+    - docs/pages/validation/schema-changes.mdx (XSD diff vs. previous release)
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:ml="urn:meridianlink:consumer:v1"
+           targetNamespace="urn:meridianlink:consumer:v1"
+           elementFormDefault="qualified"
+           version="1.3">
+
+  <!-- ============ Simple types ============ -->
+
+  <xs:simpleType name="LoanType">
+    <xs:annotation><xs:documentation>Consumer loan / account type.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="VL"><xs:annotation><xs:documentation>Vehicle Loan</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="HE"><xs:annotation><xs:documentation>Home Equity</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="ML"><xs:annotation><xs:documentation>Mortgage</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="DA"><xs:annotation><xs:documentation>Deposit Account</xs:documentation></xs:annotation></xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ApplicationStatus">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="RECEIVED"/>
+      <xs:enumeration value="IN_REVIEW"/>
+      <xs:enumeration value="APPROVED"/>
+      <xs:enumeration value="DECLINED"/>
+      <xs:enumeration value="FUNDED"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="StateCode">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-Z]{2}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="VIN">
+    <xs:annotation><xs:documentation>17-character Vehicle Identification Number.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-HJ-NPR-Z0-9]{17}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Money">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ProtectionProductType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="GAP"><xs:annotation><xs:documentation>Guaranteed Asset Protection</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="VSC"><xs:annotation><xs:documentation>Vehicle Service Contract</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="CREDIT_LIFE"><xs:annotation><xs:documentation>Credit Life Insurance</xs:documentation></xs:annotation></xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- ============ Complex types ============ -->
+
+  <xs:complexType name="Address">
+    <xs:sequence>
+      <xs:element name="Street" type="xs:string"/>
+      <xs:element name="City" type="xs:string"/>
+      <xs:element name="State" type="ml:StateCode"/>
+      <xs:element name="Zip" type="xs:string"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="Applicant">
+    <xs:sequence>
+      <xs:element name="FirstName" type="xs:string"/>
+      <xs:element name="LastName" type="xs:string"/>
+      <xs:element name="DateOfBirth" type="xs:date"/>
+      <xs:element name="Email" type="xs:string"/>
+      <xs:element name="Phone" type="xs:string" minOccurs="0"/>
+      <xs:element name="MonthlyIncome" type="ml:Money"/>
+      <xs:element name="Address" type="ml:Address"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="Vehicle">
+    <xs:sequence>
+      <xs:element name="VIN" type="ml:VIN"/>
+      <xs:element name="Year" type="xs:int"/>
+      <xs:element name="Make" type="xs:string"/>
+      <xs:element name="Model" type="xs:string"/>
+      <xs:element name="Mileage" type="xs:int" minOccurs="0"/>
+      <xs:element name="Condition">
+        <xs:simpleType>
+          <xs:restriction base="xs:string">
+            <xs:enumeration value="NEW"/>
+            <xs:enumeration value="USED"/>
+          </xs:restriction>
+        </xs:simpleType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="Property">
+    <xs:sequence>
+      <xs:element name="Address" type="ml:Address"/>
+      <xs:element name="AppraisedValue" type="ml:Money"/>
+      <xs:element name="OccupancyType">
+        <xs:simpleType>
+          <xs:restriction base="xs:string">
+            <xs:enumeration value="PRIMARY"/>
+            <xs:enumeration value="SECONDARY"/>
+            <xs:enumeration value="INVESTMENT"/>
+          </xs:restriction>
+        </xs:simpleType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="ProtectionProduct">
+    <xs:sequence>
+      <xs:element name="ProductType" type="ml:ProtectionProductType"/>
+      <xs:element name="ProviderCode" type="xs:string"/>
+      <xs:element name="Premium" type="ml:Money"/>
+      <xs:element name="TermMonths" type="xs:int"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- ============ Request / response roots ============ -->
+
+  <xs:element name="VehicleLoanApplicationRequest">
+    <xs:annotation><xs:documentation>Submit a vehicle loan lead/application to a lender.</xs:documentation></xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Applicant" type="ml:Applicant"/>
+        <xs:element name="Vehicle" type="ml:Vehicle"/>
+        <xs:element name="RequestedAmount" type="ml:Money"/>
+        <xs:element name="TermMonths" type="xs:int"/>
+        <xs:element name="DownPayment" type="ml:Money" minOccurs="0"/>
+        <xs:element name="LeadSource" type="xs:string" minOccurs="0"/>
+        <xs:element name="DealerCode" type="xs:string" minOccurs="0">
+          <xs:annotation>
+            <xs:appinfo><deprecated>true</deprecated></xs:appinfo>
+            <xs:documentation>Deprecated in 1.2. Use LeadSource instead. Removed in 2.0.</xs:documentation>
+          </xs:annotation>
+        </xs:element>
+      </xs:sequence>
+      <xs:attribute name="SchemaVersion" type="xs:string" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="ApplicationSubmitResponse">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="ApplicationId" type="xs:string"/>
+        <xs:element name="LenderId" type="xs:string"/>
+        <xs:element name="Status" type="ml:ApplicationStatus"/>
+        <xs:element name="ReceivedAt" type="xs:dateTime"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="ApplicationStatusResponse">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="ApplicationId" type="xs:string"/>
+        <xs:element name="LoanType" type="ml:LoanType"/>
+        <xs:element name="Status" type="ml:ApplicationStatus"/>
+        <xs:element name="UpdatedAt" type="xs:dateTime"/>
+        <xs:element name="Condition" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="CollateralResponse">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="ApplicationId" type="xs:string"/>
+        <xs:element name="LoanType" type="ml:LoanType"/>
+        <xs:element name="Vehicle" type="ml:Vehicle" minOccurs="0"/>
+        <xs:element name="Property" type="ml:Property" minOccurs="0"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="ProtectionProductsRequest">
+    <xs:annotation><xs:documentation>Attach GAP, service contract, or credit life products to an application.</xs:documentation></xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Product" type="ml:ProtectionProduct" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="SchemaVersion" type="xs:string" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="ProtectionProductsResponse">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="ApplicationId" type="xs:string"/>
+        <xs:element name="AcceptedCount" type="xs:int"/>
+        <xs:element name="TotalPremium" type="ml:Money"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="SettlementRequest">
+    <xs:annotation><xs:documentation>Submit closing / settlement details for a real-estate secured loan.</xs:documentation></xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="ClosingDate" type="xs:date"/>
+        <xs:element name="TitleCompany">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Name" type="xs:string"/>
+              <xs:element name="FileNumber" type="xs:string"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="Fee" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Code" type="xs:string"/>
+              <xs:element name="Amount" type="ml:Money"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="DocumentUrl" type="xs:anyURI" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="SchemaVersion" type="xs:string" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="SettlementResponse">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="ApplicationId" type="xs:string"/>
+        <xs:element name="SettlementId" type="xs:string"/>
+        <xs:element name="Status">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="ACCEPTED"/>
+              <xs:enumeration value="PENDING_DOCUMENTS"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="CreditDecisionResponse">
+    <xs:annotation><xs:documentation>Internal underwriting decision. Not exposed to any partner category.</xs:documentation></xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="ApplicationId" type="xs:string"/>
+        <xs:element name="Decision" type="ml:ApplicationStatus"/>
+        <xs:element name="CreditTier" type="xs:string"/>
+        <xs:element name="ApprovedRate" type="xs:decimal" minOccurs="0"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+
+  <xs:element name="RefinanceOfferRequest">
+    <xs:annotation><xs:documentation>Ask the lender for refinance offers on an existing vehicle loan application.</xs:documentation></xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="ApplicationId" type="xs:string"/>
+        <xs:element name="CurrentRate" type="xs:decimal"/>
+        <xs:element name="CurrentBalance" type="xs:decimal"/>
+        <xs:element name="TermMonths" type="xs:int" minOccurs="0"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="RefinanceOfferResponse">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="ApplicationId" type="xs:string"/>
+        <xs:element name="LoanType" type="ml:LoanType"/>
+        <xs:element name="Offer" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Rate" type="xs:decimal"/>
+              <xs:element name="TermMonths" type="xs:int"/>
+              <xs:element name="MonthlyPayment" type="xs:decimal"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>
